@@ -1,4 +1,6 @@
 import {
+  readingStamp,
+  readingIndex,
   widestDifference,
   eveningStops,
   fieldText,
@@ -24,6 +26,8 @@ const dataPath = cases.get(night);
 function caseUrl(value) {
   const url = new URL(location.href);
   url.searchParams.set("night", value);
+  url.searchParams.delete("utc");
+  url.hash = "";
   return url.href;
 }
 byId("night").value = night;
@@ -34,7 +38,7 @@ window.addEventListener("pageshow", () => {
   byId("night").value = night;
 });
 let edition,
-  selected = 144,
+  selected,
   plot;
 
 function svg(tag, attributes, content) {
@@ -156,6 +160,11 @@ function draw() {
 function read(index) {
   selected = Math.max(0, Math.min(edition.bin_count - 1, index));
   slider.value = selected;
+  const permalink = new URL(caseUrl(night));
+  permalink.searchParams.set("utc", readingStamp(edition, selected));
+  permalink.hash = "signals";
+  byId("reading-link").href = permalink.href;
+  byId("reading-link").hidden = false;
   const time = timeAt(edition, selected),
     bin = kpAt(edition.storm.kp, time);
   const label = timeText(time) + " UTC";
@@ -210,17 +219,24 @@ function read(index) {
       : "No Kp value listed for this time.");
   const values = edition.stations.map(station => station.delta_nT[selected]);
   if (values.every(Number.isFinite)) {
-    const relation = values.every(value => value > 0) ? "Both fields rose above their own references."
-      : values.every(value => value < 0) ? "Both fields fell below their own references."
-      : values[0] * values[1] < 0 ? "One field rose while the other fell relative to its reference."
+    const relation = values.every(value => value > 0) ? "Both stations were above their own reference levels."
+      : values.every(value => value < 0) ? "Both stations were below their own reference levels."
+      : values[0] * values[1] < 0 ? "One station was above its own reference level and the other was below."
       : "At least one field was at its reference level.";
     byId("selection-note").textContent += " " + relation;
   }
-  for (const button of byId("bars").children)
-    button.setAttribute(
-      "aria-pressed",
-      String(button.dataset.start === bin?.start),
-    );
+  const bars = byId("bars");
+  for (const button of bars.children) {
+    const active = button.dataset.start === bin?.start;
+    button.setAttribute("aria-pressed", String(active));
+    if (active) {
+      const bounds = bars.getBoundingClientRect();
+      const bar = button.getBoundingClientRect();
+      if (bar.left < bounds.left || bar.right > bounds.right)
+        bars.scrollLeft += bar.left - bounds.left - (bars.clientWidth - bar.width) / 2;
+    }
+  }
+  byId("bar-hint").hidden = bars.scrollWidth <= bars.clientWidth;
 }
 
 function populate() {
@@ -368,6 +384,7 @@ try {
   const response = await fetch(dataPath);
   if (!response.ok) throw Error("Snapshot unavailable");
   edition = await response.json();
+  selected = readingIndex(edition, currentUrl.searchParams.get("utc")) ?? 144;
   populate();
 } catch {
   byId("selected").textContent = "Data unavailable";

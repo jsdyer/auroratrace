@@ -270,10 +270,13 @@ button {
   border-bottom: 1px solid #7c8c76;
   margin-top: 24px;
   min-height: 110px;
+  overflow-x: auto;
+  padding: 6px;
 }
 .bars button {
   flex: 1 1 0;
-  min-width: 0;
+  min-width: 44px;
+  min-height: 44px;
   background: #527e6b;
   color: white;
   border: 0;
@@ -393,9 +396,6 @@ summary:focus-visible {
   .bars {
     gap: 2px;
   }
-  .bars button {
-    font-size: 0.63rem;
-  }
   .readings {
     gap: 7px;
   }
@@ -426,9 +426,6 @@ summary:focus-visible {
   nav {
     font-size: 0.78rem;
     gap: 9px;
-  }
-  .bars button {
-    font-size: 0.57rem;
   }
   .period {
     max-width: 91px;

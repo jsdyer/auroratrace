@@ -13,6 +13,18 @@ export function indexAt(data, stamp) {
   );
 }
 
+export function readingStamp(data, index) {
+  return new Date(timeAt(data, index)).toISOString().slice(0, 16) + "Z";
+}
+
+export function readingIndex(data, stamp) {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z$/.test(stamp)) return null;
+  const index = indexAt(data, stamp);
+  return Number.isInteger(index) && readingStamp(data, index) === stamp
+    ? index
+    : null;
+}
+
 export function kpAt(intervals, time) {
   return intervals.find(
     (bin) => Date.parse(bin.start) <= time && time < Date.parse(bin.end),
@@ -89,7 +101,8 @@ export function eveningStops(edition) {
 
 export function fieldText(value) {
   if (value === null) return "Gap";
-  const rounded = Math.round(value);
+  // Preserve the side of the baseline when whole nanoteslas would show zero.
+  const rounded = Math.round(value) || value;
   const sign = rounded > 0 ? "+" : rounded < 0 ? "−" : "";
   return sign + Math.abs(rounded) + " nT";
 }

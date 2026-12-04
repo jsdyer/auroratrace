@@ -103,6 +103,7 @@
           <p class="plot-note" id="local-times"></p>
         </div>
         <p class="plot-note" id="selection-note">Loading measurements…</p>
+        <p><a id="reading-link" hidden>Link to this five-minute reading</a></p>
       </section>
       <section class="block" aria-labelledby="kp-heading">
         <div class="heading">
@@ -113,7 +114,8 @@
           Each bar spans a three-hour NOAA Kp interval in the NASA storm record.
           Select an interval to place the ground-signal cursor at its start.
         </p>
-        <div id="bars" class="bars" aria-label="Kp intervals"></div>
+        <p id="bar-hint" hidden>Scroll sideways for more intervals.</p>
+        <div id="bars" class="bars" role="group" aria-label="Kp intervals"></div>
         <div id="kp-detail" class="detail" aria-live="polite"></div>
       </section>
       <section id="events" class="block event-block">

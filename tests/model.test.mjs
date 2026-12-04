@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  readingIndex,
+  readingStamp,
   eveningStops,
   stationClocks,
   timeText,
@@ -14,6 +16,13 @@ import {
 const edition = JSON.parse(
   readFileSync(new URL("../web/data/storm.json", import.meta.url)),
 );
+test("every five-minute reading has a unique UTC link within its storm", () => {
+  for (let i = 0; i < edition.bin_count; i++)
+    assert.equal(readingIndex(edition, readingStamp(edition, i)), i);
+  for (const value of [null, "bad", "2024-05-11T00:01Z", "2024-05-11T00:00",
+    "2024-10-10T23:25Z", "2024-05-12T06:00Z", "2024-15-11T00:00Z"])
+    assert.equal(readingIndex(edition, value), null);
+});
 test("Kp values belong to the three hours before each DONKI observation", () => {
   const bins = edition.storm.kp;
   assert.equal(kpAt(bins, Date.parse("2024-05-10T20:59:00Z")).value, 8.67);
@@ -41,7 +50,9 @@ test("gaps break segments and print an explicit gap", () => {
     "M0.00,1.00 M2.00,2.00 L3.00,3.00",
   );
   assert.equal(fieldText(null), "Gap");
-  assert.equal(fieldText(-0.46), "0 nT");
+  assert.equal(fieldText(-0.46), "−0.46 nT");
+  assert.equal(fieldText(0.14), "+0.14 nT");
+  assert.equal(fieldText(0), "0 nT");
 });
 
 test("October uses its own dates and time-zone-aware 9 p.m. jumps at both observatories", () => {

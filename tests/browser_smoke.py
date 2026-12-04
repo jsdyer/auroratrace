@@ -59,7 +59,13 @@ def main():
                 assert "magnetopause" in page.locator("#event-list").inner_text()
                 page.locator("#contrast").click()
                 assert page.locator("#selected").inner_text() == "10 Oct 23:25 UTC"
-                assert "One field rose" in page.locator("#selection-note").inner_text()
+                assert "One station was above" in page.locator("#selection-note").inner_text()
+                shared = page.locator("#reading-link").get_attribute("href")
+                assert shared.endswith("?night=2024-10-10&utc=2024-10-10T23%3A25Z#signals")
+                page.goto(shared)
+                page.wait_for_selector("#cursor:enabled")
+                assert page.locator("#selected").inner_text() == "10 Oct 23:25 UTC"
+                assert "Victoria 10 Oct 16:25" in page.locator("#local-times").inner_text()
                 assert "1,174 nT" in page.locator("#contrast-summary").inner_text()
                 page.locator("#shock").click()
                 assert page.locator("#selected").inner_text() == "10 Oct 14:45 UTC"
@@ -75,6 +81,14 @@ def main():
                 page.wait_for_url("**/?night=2024-05-10")
                 page.wait_for_selector("#cursor:enabled")
                 assert page.locator("#event-list li").count() == 7
+                page.set_viewport_size({"width": 320, "height": 800})
+                page.locator("#cursor").press("End")
+                page.wait_for_selector("#bar-hint")
+                bars = page.locator("#bars")
+                assert bars.locator("button").first.bounding_box()["width"] >= 44
+                bars.locator("button").last.click()
+                assert bars.locator("[aria-pressed=true]").count() == 1
+                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
                 assert not errors, errors
                 browser.close()
             print("Browser checks passed: project subpath, matching UTC signals, interval boundaries, event links and mobile layout")
