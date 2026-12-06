@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Auroral curtains above a mountain ridge</title>
+  <rect width="64" height="64" rx="13" fill="#122440"/>
+  <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#bb9eff"/><stop offset="1" stop-color="#57f7c2"/></linearGradient></defs>
+  <path fill="url(#sky)" d="M6 12v30l10-9 5-15 6 9 5 12 8-11 8-6 10 9V7L47 17l-8 3-7 11-7-21-8 2-6 14Z"/>
+  <path fill="#d2eaf2" d="m5 53 16-12 9 7 11-9 17 14-17-7-11 9-10-8Z"/>
+  <circle cx="36" cy="10" r="2" fill="white"/>
+</svg>

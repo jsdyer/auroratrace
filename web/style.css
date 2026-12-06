@@ -480,3 +480,19 @@ summary:focus-visible {
   color: var(--paper);
   border-color: #819c8c;
 }
+
+h1::before {
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: .25em;
+  vertical-align: -.15em;
+  background: url("./mark.svg") center / contain no-repeat;
+}
+:root { --paper:#f3f7fc; --ink:#162944; --night:#122440; --muted:#42566b; --rule:#bdccde; --mint:#76f0c1; --pink:#e1afff; }
+.mast { height:auto; min-height:3rem; flex-wrap:wrap; }
+.intro { padding:1.1rem 0 1rem; }
+.intro h1 { font-size:clamp(2.3rem,5.3vw,4.3rem); margin:.35rem 0 .65rem; }
+.intro-text { font-size:1rem; max-width:78ch; }
+.instrument { border-top-color:#4bb89c; padding-top:1rem; }
