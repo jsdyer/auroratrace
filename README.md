@@ -3,7 +3,7 @@
 [Open Aurora Trace](https://coolcode.ca/auroratrace/) to choose between two Canadian storm nights. The shared cursor compares five-minute ground measurements in Victoria, British Columbia, and St. John’s, Newfoundland and Labrador, with the NOAA planetary Kp interval covering the same time. The event log follows NASA’s recorded relationships from the solar eruptions to Earth.
 
 <!-- coolcode:guide -->
-Jump to the largest coast-to-coast difference. On October 10 at 23:25 UTC, Victoria was 552 nT above its reference and St. John’s was 622 nT below. Each Kp value covers three hours, while the station readings cover five minutes.
+Replay a storm or enter October 10, 2024 at 23:29 UTC in the radio logbook. The five-minute average starting at 23:25 puts Victoria 552 nT above its reference and St. John’s 622 nT below. The planetary Kp covers three hours. Neither reading establishes whether a radio path was open.
 <!-- /coolcode:guide -->
 
 ## Pick a night
@@ -13,7 +13,7 @@ Jump to the largest coast-to-coast difference. On October 10 at 23:25 UTC, Victo
 | [May 10, 2024](https://coolcode.ca/auroratrace/?night=2024-05-10) | Five CMEs from May 8–9 | May 10 at 16:36 UTC | 9 |
 | [October 10, 2024](https://coolcode.ca/auroratrace/?night=2024-10-10) | One CME on October 9 at 02:12 UTC | October 10 at 14:46 UTC | 8.67 |
 
-The May edition opens by default. The selector changes the chart, measurements, reference fields, Kp intervals, event log and source links together. Use “Link to this five-minute reading” below the chart to share an exact instant, such as the [October coast-to-coast contrast](https://coolcode.ca/auroratrace/?night=2024-10-10&utc=2024-10-10T23%3A25Z#signals). Links with only a night still open at midnight UTC. The evening menu jumps to 9 p.m. at either observatory on either local date. Both station readouts always use the same UTC instant.
+The May edition opens by default. The selector changes the chart, measurements, reference fields, Kp intervals, event log and source links together. Use “Link to this five-minute reading” below the chart to share an exact instant, such as the [October coast-to-coast contrast](https://coolcode.ca/auroratrace/?night=2024-10-10&utc=2024-10-10T23%3A25Z#signals). Each storm opens at the largest difference between the two stations’ changes unless a valid five-minute UTC reading is supplied. An invalid reading displays a warning. Sharing drops unrelated URL parameters. The evening menu jumps to 9 p.m. at either observatory on either local date. Both station readouts always use the same UTC instant.
 
 NASA supplies the event associations, which may be revised. Several eruptions can contribute to a storm. The May Gannon storm has thirteen NOAA Kp intervals. The October storm has eight and includes a modelled magnetopause crossing at 17:13 UTC on October 10. Each event links to its DONKI record.
 
@@ -21,19 +21,29 @@ Kp is a unitless planetary index from 0 to 9. DONKI dates each three-hour interv
 
 [May event overview](https://ccmc.gsfc.nasa.gov/storms/may2024/) · [May storm record](https://ccmc.gsfc.nasa.gov/DONKI/view/GST/30693/-1) · [October event overview](https://ccmc.gsfc.nasa.gov/CMR/TimeInterval/viewTI?id=2024-10-TP-01) · [October storm record](https://ccmc.gsfc.nasa.gov/DONKI/view/GST/33913/-1) · [NOAA interval example](https://ccmc.gsfc.nasa.gov/DONKI/view/Alert/30703/1)
 
+## Replay and radio logbook
+
+Select Replay storm to move through all 504 five-minute averages in about 50 seconds. Pause to inspect a reading or use the chart, arrow keys, jump controls and dated event log to move the cursor. The orange marker gives the actual time of the interplanetary shock. For example, the May shock occurred at 16:36 UTC within the 16:35–16:40 average. A shock timestamp and a storm interval boundary describe different events.
+
+The [radio logbook](https://coolcode.ca/auroratrace/#radio) accepts a UTC minute inside either recording. It uses the five-minute interval containing that minute. The first date begins at 12:00 UTC and the last ends at 05:59 UTC, inclusive. No callsign, location or contact details are requested. Switching storms by log time places only the storm date and the rounded five-minute UTC start in the URL.
+
+The three example links send only 7.1, 14.2 or 28.4 MHz to Spectrum Explorer’s Canadian allocation lookup. A frequency example gives no operating authorization. Geomagnetic conditions can affect ionospheric propagation, but a magnetometer does not measure radio reception. See [NOAA HF radio communications](https://www.spaceweather.gov/impacts/hf-radio-communications) and [solar flare radio blackouts](https://www.spaceweather.gov/phenomena/solar-flares-radio-blackouts). The separate [aurora outlook](https://coolcode.ca/nasa/#aurora) uses forecast data.
+
 ## Ground measurements
 
 The INTERMAGNET archive at the British Geological Survey supplies Natural Resources Canada’s definitive one-minute XYZF observations. The HAPI datasets are `vic/definitive/PT1M/xyzf` and `stj/definitive/PT1M/xyzf`. X measures the northward field in nanoteslas. The refresh checks the cadence, component order, units and missing-value code in the source metadata.
 
 Each record spans 42 hours, beginning on the 10th at 12:00 UTC and ending on the 12th at 06:00 UTC, exclusive. Each station’s reference is its median X from 12:00 to 12:59 UTC on the first day of that record. Subtracting the reference from each subsequent five-minute mean puts the changes on a shared scale. A displayed time marks the beginning of its five-minute interval. If any constituent minute is missing, the station’s line breaks at that interval. The readout rounds to the nearest nanotesla. Small changes that would round to zero retain their sign and snapshot precision so you can see which side of the reference they fall on. The JSON retains two decimal places. Averaging smooths brief excursions.
 
-Natural Resources Canada operates and supports both observatories. INTERMAGNET promotes observatory standards and distributes the data. The derived traces are provided under INTERMAGNET’s CC BY-NC 4.0 terms. Each public snapshot links the source observations and station metadata. The browser reads the archive from this site. It stores no measurements or selections on the device.
+Natural Resources Canada operates and supports both observatories. INTERMAGNET promotes observatory standards and distributes the data. The derived traces are provided under INTERMAGNET’s CC BY-NC 4.0 terms. Each public snapshot links the source observations and station metadata. The browser reads the archive from this site. The app does not use local storage. Shared URLs can appear in browser history.
 
 [INTERMAGNET archive](https://imag-data.bgs.ac.uk/GIN_V1/hapi) · [Data conditions](https://intermagnet.org/data_conditions.html) · [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) · [May snapshot](https://coolcode.ca/auroratrace/data/storm.json) · [October snapshot](https://coolcode.ca/auroratrace/data/october.json)
 
 ## Build and refresh
 
 The default build works offline with the checked-in editions. A monthly GitHub Actions job rechecks the historical events using NASA CCMC’s keyless service, with the NASA gateway’s public demonstration key as a fallback. It checks both INTERMAGNET records and publishes only after both editions validate. A failed refresh leaves the last published site in place. The retrieved date records the source check, separate from the 2024 observation dates. The [archive manifest](https://coolcode.ca/auroratrace/data/archive.json) reports the retrieval date, per-night counts and total.
+
+The radio lookup and chart share the storm dates in `web/app.mjs`, and their UTC interval logic lives in `web/model.mjs`. For another storm, review its exact DONKI ID and associated events, add matching entries to `CASES` and `cases`, add the storm option to `web/index.html`, and extend the archive tests. Keep the noon UTC start and 42-hour duration or update both consumers.
 
 Run `python3 scripts/refresh.py` to refresh, `node --test tests/*.test.mjs` and `python3 -m unittest discover -s tests -v` to test, then `python3 scripts/build.py` to build the static site in `dist/`. For browser tests, install the pinned dependency in `tests/browser-requirements.txt`, install Chromium with Playwright and run `python3 tests/browser_smoke.py`.
 

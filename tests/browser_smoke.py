@@ -2,6 +2,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import os
 import shutil
 import tempfile
 import threading
@@ -24,18 +25,29 @@ def main():
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             with sync_playwright() as p:
-                browser = p.chromium.launch()
+                browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"))
                 page = browser.new_page(viewport={"width": 1280, "height": 1000})
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
                 page.wait_for_selector("#cursor:enabled")
+                assert page.locator("#selected").inner_text() == "11 May 08:55 UTC"
+                assert page.locator("#contrast").get_attribute("aria-pressed") == "true"
+                assert "1,510 nT" in page.inner_text("#selection-note")
+                page.locator("#replay").click()
+                page.wait_for_function("document.querySelector('#cursor').valueAsNumber < 100")
+                page.wait_for_function("document.querySelector('#cursor').valueAsNumber > 1")
+                page.locator("#replay").click()
+                assert page.locator("#replay").inner_text() == "Resume"
+                page.locator("#replay").click()
                 page.locator("#peak").click()
+                assert page.locator("#replay").inner_text() == "Replay storm"
                 assert page.locator("#selected").inner_text() == "10 May 21:00 UTC"
                 assert page.locator("#kp-value").inner_text() == "9"
                 assert page.locator("#bars button[aria-pressed=true]").count() == 1
                 page.locator("#shock").click()
                 assert page.locator("#selected").inner_text() == "10 May 16:35 UTC"
+                assert "16:36 UTC" in page.inner_text("#selection-note")
                 page.locator("#cursor").press("ArrowRight")
                 assert page.locator("#selected").inner_text() == "10 May 16:40 UTC"
                 page.locator("#cursor").press("Home")
@@ -89,6 +101,36 @@ def main():
                 bars.locator("button").last.click()
                 assert bars.locator("[aria-pressed=true]").count() == 1
                 assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+                page.select_option("#log-date","2024-10-12")
+                page.fill("#log-time", "06:00")
+                page.click("#lookup")
+                assert "Outside this recording" in page.inner_text("#log-status")
+                page.select_option("#log-date","2024-10-10")
+                page.fill("#log-time", "23:29")
+                page.click("#lookup")
+                page.wait_for_url("**/?night=2024-10-10&utc=2024-10-10T23%3A25Z#signals")
+                page.wait_for_selector("#cursor:enabled")
+                assert page.inner_text("#selected") == "10 Oct 23:25 UTC"
+                assert page.inner_text("#vic-value") == "+552 nT"
+                assert page.inner_text("#stj-value") == "−622 nT"
+                assert page.inner_text("#stj-clock") == "10 Oct · 20:55 local"
+                page.fill("#log-time","14:46")
+                page.click("#lookup")
+                assert page.inner_text("#selected") == "10 Oct 14:45 UTC"
+                assert "14:46 UTC" in page.inner_text("#selection-note")
+                page.locator(".event-jump").last.click()
+                assert page.inner_text("#selected") == "10 Oct 17:10 UTC"
+                assert page.locator(".bands a").evaluate_all("(els)=>els.map(a=>a.href)") == [
+                    "https://coolcode.ca/spectrum-explorer/?mhz="+v+"#lookup" for v in ["7.1","14.2","28.4"]]
+                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+                page.goto(shared.replace("25Z", "26Z"))
+                page.wait_for_selector("#request-note:visible")
+                assert page.inner_text("#selected") == "10 Oct 23:25 UTC"
+                page.route("**/october.json", lambda route:route.fulfill(status=503))
+                page.reload()
+                page.get_by_text("Data unavailable",exact=True).wait_for()
+                assert page.locator("#lookup").is_disabled()
+                assert page.locator("#replay").is_disabled()
                 assert not errors, errors
                 browser.close()
             print("Browser checks passed: project subpath, matching UTC signals, interval boundaries, event links and mobile layout")

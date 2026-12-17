@@ -42,3 +42,42 @@ class SourceTests(unittest.TestCase):
                 self.assertEqual(values[16:19], [0, None, 0])
                 with self.assertRaisesRegex(ValueError, 'baseline'):
                     trace(rows[1:], 99999, start)
+
+    def test_record_windows_and_utc_alignment_for_published_logbook(self):
+        # The radio log and the chart share these boundaries. Stop publication if
+        # the upstream interval semantics change, even with unchanged row counts.
+        for storm_id, _, filename, _ in CASES:
+            with self.subTest(filename=filename):
+                data = json.loads((ROOT / 'web/data' / filename).read_text())
+                start = datetime.fromisoformat(data['start'])
+                end = datetime.fromisoformat(data['end'])
+                self.assertEqual(data['date'], storm_id[:10])
+                self.assertEqual(data['start'], data['date'] + 'T12:00Z')
+                self.assertEqual(end - start, timedelta(hours=42))
+                self.assertEqual((data['step_minutes'], data['bin_count']), (5, 504))
+                self.assertEqual(data['baseline_end'], utc(start + timedelta(hours=1)))
+                self.assertEqual([s['code'] for s in data['stations']], ['VIC', 'STJ'])
+                for station in data['stations']:
+                    self.assertEqual(station['valid_bins'], sum(v is not None for v in station['delta_nT']))
+                storm = data['storm']
+                self.assertEqual(storm['time'], storm['kp'][0]['start'])
+                prior = start
+                for row in storm['kp']:
+                    first, stop = (datetime.fromisoformat(row[key]) for key in ('start', 'end'))
+                    self.assertTrue(row['start'].endswith('Z') and row['end'].endswith('Z'))
+                    self.assertTrue(prior <= first < stop <= end)
+                    self.assertEqual(stop - first, timedelta(hours=3))
+                    self.assertEqual((first.hour % 3, first.minute), (0, 0))
+                    self.assertTrue(0 <= row['value'] <= 9)
+                    prior = stop
+                self.assertTrue(storm['cme'] and storm['ips'])
+                for shock in storm['ips']:
+                    self.assertTrue(start <= datetime.fromisoformat(shock['time']) < end)
+
+    def test_source_rows_may_be_reordered_but_not_duplicated(self):
+        start = datetime(2024, 5, 10, 12, tzinfo=timezone.utc)
+        rows = [[utc(start + timedelta(minutes=i)), [100 + i, 0, 0], 0] for i in range(MINUTES)]
+        baseline, means, count = trace(reversed(rows), 99999, start)
+        self.assertEqual((baseline, means[0], means[1], count), (129.5, -27.5, -22.5, 504))
+        with self.assertRaisesRegex(ValueError, 'duplicate minute'):
+            trace(rows + rows[:1], 99999, start)

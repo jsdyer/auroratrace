@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 164">
+  <title>Two radio antennas beneath an aurora</title>
+  <defs>
+    <clipPath id="frame"><rect width="360" height="164" rx="14"/></clipPath>
+    <linearGradient id="horizon" x2="0" y2="1">
+      <stop stop-color="#0b1932"/><stop offset=".65" stop-color="#173d65"/><stop offset="1" stop-color="#5488a5"/>
+    </linearGradient>
+    <linearGradient id="curtain" x2=".08" y2="1">
+      <stop stop-color="#48dec0" stop-opacity="0"/><stop offset=".65" stop-color="#4ba8de" stop-opacity=".28"/><stop offset="1" stop-color="#68ffcb"/>
+    </linearGradient>
+    <linearGradient id="glow" x2=".2" y2="1">
+      <stop stop-color="#bdaeff" stop-opacity="0"/><stop offset=".7" stop-color="#bba3fb" stop-opacity=".25"/><stop offset="1" stop-color="#d3abf9"/>
+    </linearGradient>
+    <path id="tower" fill="none" stroke-linecap="round" d="M-5 0 0-56 5 0 M-4-5 3-17 -2-26 1-34 M0-53v-12 M-11-47h22 M-8-51H8 M-13-43H13 M0-38-16 0 M0-38 16 0"/>
+  </defs>
+  <g clip-path="url(#frame)">
+  <rect width="360" height="164" fill="url(#horizon)"/>
+  <path fill="url(#glow)" d="M-5-25H365V36C311 48 288 22 246 51S195 108 167 66 60 20-5 45Z"/>
+  <path fill="url(#curtain)" d="M-5-25H365V18C240 3 268 83 197 86S140 11 62 53Q28 72-5 45Z"/>
+  <path fill="url(#curtain)" d="M-5-12H365V51C323 29 297 58 276 79 210 142 175 31 93 67 54 85 22 99-5 78Z" opacity=".77"/>
+  <g fill="#ddfcff">
+    <circle cx="16" cy="32" r="1"/><circle cx="29" cy="39" r=".8"/>
+    <circle cx="38" cy="23" r=".9"/><circle cx="75" cy="11" r=".7"/>
+    <circle cx="110" cy="31" r="1"/><circle cx="141" cy="19" r=".6"/>
+    <circle cx="155" cy="26" r=".9"/><circle cx="200" cy="31" r=".7"/>
+    <circle cx="213" cy="61" r=".7"/><circle cx="196" cy="42" r="1.2"/>
+    <circle cx="269" cy="20" r=".7"/><circle cx="338" cy="76" r="1"/>
+    <circle cx="309" cy="49" r="1"/><circle cx="219" cy="14" r=".9"/>
+    <circle cx="54" cy="51" r=".6"/><circle cx="139" cy="83" r=".8"/>
+    <path d="m237 20 1 4 4 1-4 1-1 4-1-4-4-1 4-1Z"/>
+  </g>
+  <path fill="#345784" d="m0 115 20-6 20 5 50-22 45 34 26-13 7 2 16-9 31 15 16-8 7 2 19-14 46 32 57-18v49H0Z"/>
+  <path fill="#98b8ce" d="m60 105 30-13 25 19-25-14-9 6 1-4ZM233 118l24-17 16 11-17-6-8 7v-3Z"/>
+  <path fill="#152e53" d="m0 140 33-12 27-3 40-16 56 26 56-10 48-17 29 17 55-7 16 16v30H0Z"/>
+  <g stroke="#b7d7ea" stroke-width="1.3">
+    <use href="#tower" transform="translate(40 135)"/><use href="#tower" transform="translate(313 136) scale(.83)"/>
+  </g>
+  <path fill="#0b1932" d="m0 133 35-3 27 7 33 2 92 13 51-3 20-13 39-9 63 6v31H0Z"/>
+  </g>
+</svg>

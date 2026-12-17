@@ -71,3 +71,38 @@ test("October uses its own dates and time-zone-aware 9 p.m. jumps at both observ
     "21:00",
   );
 });
+
+import { logDays, logReading, readingUrl, widestDifference } from "../web/model.mjs";
+const october = JSON.parse(
+  readFileSync(new URL("../web/data/october.json", import.meta.url)),
+);
+test("log minutes map only to their UTC storm and containing five-minute mean", () => {
+  const days = logDays([edition.date, october.date], edition);
+  assert.equal(days.size, 6);
+  for (const data of [edition, october]) {
+    for (let minute = 0; minute < 42 * 60; minute++) {
+      const instant = new Date(Date.parse(data.start) + minute * 60_000).toISOString();
+      const result = logReading(days, instant.slice(0, 10), instant.slice(11, 16), data.step_minutes);
+      assert.equal(result.night, data.date);
+      assert.equal(readingIndex(data,result.stamp), Math.floor(minute / 5));
+    }
+  }
+  for (const [day, time] of [["2024-05-10", "11:59"],["2024-10-12","06:00"],
+    ["2024-10-10","24:00"],["2024-10-11","00:60"],["2024-10-11",""],["2025-05-11","21:00"]])
+    assert.equal(logReading(days, day, time, 5), null);
+});
+test("reading links discard unrelated URL parameters and include only the rounded time", () => {
+  const days = logDays([edition.date, october.date], edition);
+  const {night, stamp} = logReading(days, "2024-10-10","23:29",5);
+  const link = readingUrl("https://example.org/auroratrace/?private=omit#test",night,stamp);
+  assert.equal(link,"https://example.org/auroratrace/?night=2024-10-10&utc=2024-10-10T23%3A25Z#signals");
+});
+test("the highlighted coast-to-coast spread uses corresponding valid deltas", () => {
+  for (const [data, stamp, spread] of [[edition,"2024-05-11T08:55Z",1510],[october,"2024-10-10T23:25Z",1174]]) {
+    const {index,difference} = widestDifference(...data.stations.map(s=>s.delta_nT));
+    assert.equal(readingStamp(data,index),stamp);
+    assert.equal(Math.round(difference),spread);
+  }
+  assert.deepEqual(widestDifference([null, 4, 2, 1],[1000,-5,null,10]),{index:1,difference:9});
+  assert.equal(widestDifference([null,1],[1,null]),null);
+});

@@ -116,3 +116,40 @@ export function widestDifference(first, second) {
   }
   return widest;
 }
+
+// Both archive cuts run from noon UTC on the storm date for 42 hours.
+// Use UTC arithmetic exclusively, even if a visitor is in a fractional zone.
+export function logDays(nights, edition) {
+  const days = new Map();
+  const length = edition.step_minutes * edition.bin_count * 60_000;
+  for (const night of nights) {
+    const start = Date.parse(night + "T" + edition.start.slice(11));
+    const end = start + length;
+    for (let i = Date.parse(night + "T00:00Z"); i < end; i += 86_400_000) {
+      const day = new Date(i).toISOString().slice(0, 10);
+      const clock = (t) => new Date(t).toISOString().slice(11, 16);
+      days.set(day, {
+        night,
+        first: clock(Math.max(start, i)),
+        last: clock(Math.min(end, i + 86_400_000) - 60_000),
+      });
+    }
+  }
+  return days;
+}
+
+export function logReading(days, day, clock, step) {
+  const bounds = days.get(day);
+  if (!bounds || !/^([01]\d|2[0-3]):[0-5]\d$/.test(clock)
+      || clock < bounds.first || clock > bounds.last) return null;
+  const instant = Date.parse(day + "T" + clock + "Z");
+  const start = instant - instant % (step * 60_000);
+  return { night: bounds.night, stamp: new Date(start).toISOString().slice(0, 16) + "Z" };
+}
+
+export function readingUrl(base, night, stamp) {
+  const url = new URL(base);
+  url.search = new URLSearchParams({ night, utc: stamp });
+  url.hash = "signals";
+  return url.href;
+}

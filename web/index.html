@@ -16,94 +16,97 @@
       <div class="frame mast">
         <a href="https://coolcode.ca/">CoolCode</a>
         <nav aria-label="Sections">
-          <a href="#signals">Signals</a><a href="#events">Event log</a
+          <a href="#signals">Traces</a><a href="#radio">Radio</a><a href="#events">Events</a
           ><a href="#sources">Sources</a>
         </nav>
       </div>
     </header>
     <main class="frame">
       <section class="intro">
-        <p class="kicker">Geomagnetic storm archive <span> / </span> 2024</p>
+        <p class="kicker">Canada <span> / </span> 2024 storm archive</p>
         <h1>{{TITLE}}</h1>
         <p class="intro-text">
-          How differently did the same solar storm shake the magnetic field on Canada’s two coasts? Compare Victoria and St. John’s at the same instant. The traces measure the field on the ground. Seeing the northern lights also depends on darkness, cloud and where you were.
+          One storm, two coasts. Replay 42 hours of magnetic readings from Victoria and St. John’s, or <a href="#radio">check a time from your radio log</a>.
         </p>
         <div class="case-control">
-          <label for="night">Storm night</label>
+          <label for="night">Storm</label>
           <select id="night">
             <option value="2024-05-10">10 May 2024 · Gannon storm</option>
             <option value="2024-10-10">10 October 2024 · October storm</option>
           </select>
-          <a id="case-link" href="?night=2024-05-10">Link to this night</a>
+          <a id="case-link" href="?night=2024-05-10">Link to storm</a>
         </div>
       </section>
       <section id="signals" class="instrument" aria-labelledby="signal-heading">
         <div class="panel-head">
           <div>
-            <p class="kicker">Victoria &nbsp; / &nbsp; St. John’s</p>
-            <h2 id="signal-heading">Ground signals</h2>
+            <p class="kicker"><span id="plot-period"></span> · UTC</p>
+            <h2 id="signal-heading">Magnetic field changes</h2>
           </div>
-          <div class="period">
-            <span id="plot-period"></span><br />Universal time (UTC)
-          </div>
+          <button type="button" id="replay" title="Replay 42 hours in about 50 seconds" disabled>Replay storm</button>
         </div>
-        <p class="plot-desc">
-          Change in the northward magnetic field from each station’s reference
-          hour, in nanoteslas.
-        </p>
-        <p id="contrast-summary" class="plot-desc"></p>
-        <div class="chart-shell">
-          <svg id="chart" role="img" aria-labelledby="chart-title">
-            <title id="chart-title">
-              Two magnetic traces and a shared time cursor. Use the time slider
-              below for exact values.
-            </title>
-          </svg>
-        </div>
+        <p class="plot-desc">The two lines show the northward magnetic field above (+) or below (−) each station’s first-hour reference. Tap or drag to compare five-minute averages in nanoteslas (nT).</p>
+        <p id="request-note" role="status" hidden></p>
         <div class="readings">
           <div>
-            <span class="key vic">Victoria, BC</span
-            ><strong id="vic-value">—</strong>
+            <span class="key vic">Victoria, BC</span>
+            <strong id="vic-value">—</strong><small id="vic-clock"></small>
           </div>
           <div>
-            <span class="key stj">St. John’s, NL</span
-            ><strong id="stj-value">—</strong>
+            <span class="key stj">St. John’s, NL</span>
+            <strong id="stj-value">—</strong><small id="stj-clock"></small>
           </div>
-          <div><span>Planetary Kp</span><strong id="kp-value">—</strong></div>
+          <div><span>Planetary Kp</span><strong id="kp-value">—</strong><small id="kp-clock">3 hours</small></div>
+        </div>
+        <div class="chart-shell">
+          <svg id="chart" role="img" aria-labelledby="chart-title">
+            <title id="chart-title">Two magnetic traces and a shared time cursor. Use the time slider for exact values.</title>
+          </svg>
         </div>
         <div class="playhead">
           <div class="cursor-head">
-            <label for="cursor">Time cursor</label
-            ><output for="cursor" id="selected">Loading…</output>
+            <button type="button" id="back" disabled aria-label="Previous five minutes">−5 min</button>
+            <label for="cursor"><span>5-minute average from</span><strong id="selected">Loading…</strong></label>
+            <button type="button" id="next" disabled aria-label="Next five minutes">+5 min</button>
           </div>
-          <input
-            type="range"
-            id="cursor"
-            min="0"
-            max="503"
-            value="144"
-            step="1"
-            disabled
-          />
-          <div class="jump">
-            <button type="button" id="back" aria-label="Previous five minutes">
-              −5 min</button
-            ><button type="button" id="next" aria-label="Next five minutes">
-              +5 min</button
-            ><button type="button" id="shock">Jump to shock</button
-            ><button type="button" id="contrast">Largest coast-to-coast difference</button
-            ><button type="button" id="peak">First Kp 9 interval</button>
+          <input type="range" id="cursor" min="0" max="503" value="144" step="1" disabled aria-label="Time in five-minute steps" />
+          <div class="jump" role="group" aria-label="Storm highlights">
+            <button type="button" id="shock" disabled>Shock arrival</button>
+            <button type="button" id="peak" disabled>First peak Kp</button>
+            <button type="button" id="contrast" disabled>Biggest difference</button>
           </div>
+          <p id="selection-note">Loading measurements…</p>
+          <p class="plot-note" id="local-times"></p>
           <div class="evenings">
             <label for="evening">Local evening</label>
-            <select id="evening">
-              <option value="">Jump to 9 p.m. at a station</option>
-            </select>
+            <select id="evening" aria-label="Local evening"><option value="">Jump to 9 p.m. at a station</option></select>
+            <a id="reading-link" hidden>Link to this five-minute reading</a>
           </div>
-          <p class="plot-note" id="local-times"></p>
         </div>
-        <p class="plot-note" id="selection-note">Loading measurements…</p>
-        <p><a id="reading-link" hidden>Link to this five-minute reading</a></p>
+      </section>
+      <section id="radio" class="radio" aria-labelledby="radio-heading">
+        <div>
+          <p class="kicker">At the radio</p>
+          <h2 id="radio-heading">Check your logbook</h2>
+          <p>Find the five minutes containing a contact. Use its UTC date and time. Pick a date from either storm.</p>
+          <form id="logbook">
+            <label>Date (UTC)<select id="log-date" required></select></label>
+            <label>Time (UTC)<input type="time" id="log-time" step="60" required /></label>
+            <button id="lookup" type="submit" disabled>Show on chart ↑</button>
+          </form>
+          <p role="status" id="log-status"></p>
+        </div>
+        <div>
+          <p class="kicker">High frequency · 3–30 MHz</p>
+          <h3>Could I have made a contact?</h3>
+          <p>Geomagnetic storms can disturb the ionosphere and change how HF signals travel. These stations measured Earth’s magnetic field. A high Kp alone cannot tell you whether a particular radio path was open.</p>
+          <p>Explore a Canadian allocation in <strong>Spectrum Explorer</strong></p>
+          <div class="bands">
+            <a href="https://coolcode.ca/spectrum-explorer/?mhz=7.1#lookup" referrerpolicy="no-referrer">7.1 MHz ↗</a>
+            <a href="https://coolcode.ca/spectrum-explorer/?mhz=14.2#lookup" referrerpolicy="no-referrer">14.2 MHz ↗</a>
+            <a href="https://coolcode.ca/spectrum-explorer/?mhz=28.4#lookup" referrerpolicy="no-referrer">28.4 MHz ↗</a>
+          </div>
+        </div>
       </section>
       <section class="block" aria-labelledby="kp-heading">
         <div class="heading">
@@ -111,12 +114,13 @@
           <h2 id="kp-heading">Three hours at a time</h2>
         </div>
         <p>
-          Each bar spans a three-hour NOAA Kp interval in the NASA storm record.
-          Select an interval to place the ground-signal cursor at its start.
+          Kp is a planetary disturbance index from 0 to 9. Higher values mean stronger disturbances. Each bar shows a three-hour NOAA interval in NASA’s record. Select a bar to see the ground readings at its start in UTC.
         </p>
+        <p id="contrast-summary"></p>
         <p id="bar-hint" hidden>Scroll sideways for more intervals.</p>
         <div id="bars" class="bars" role="group" aria-label="Kp intervals"></div>
         <div id="kp-detail" class="detail" aria-live="polite"></div>
+        <a class="return-link" href="#signals">See this interval on the chart ↑</a>
       </section>
       <section id="events" class="block event-block">
         <div class="heading">
@@ -142,8 +146,13 @@
             Kp is a unitless planetary index on a scale from 0 to 9. Each value
             covers three hours. DONKI timestamps the end of each interval. A
             ground disturbance or high Kp alone cannot establish whether someone
-            saw an aurora.
+            saw an aurora. Check cloud, darkness and location too. For a separate forecast, open <a href="https://coolcode.ca/nasa/#aurora">the aurora outlook</a>.
           </p>
+        </details>
+        <details>
+          <summary>Is a magnetic storm the same as a radio blackout?</summary>
+          <p>NOAA rates geomagnetic storms and solar flare radio blackouts on different scales. A strong solar flare can increase HF absorption on Earth’s sunlit side. Neither the field changes here nor the Kp bars measure radio signal loss.</p>
+          <p><a href="https://www.spaceweather.gov/impacts/hf-radio-communications">NOAA HF radio guide</a> · <a href="https://www.spaceweather.gov/phenomena/geomagnetic-storms">NOAA geomagnetic storms</a> · <a href="https://www.spaceweather.gov/phenomena/solar-flares-radio-blackouts">NOAA radio blackouts</a> · <a href="https://www.spaceweather.gov/products/planetary-k-index">NOAA planetary Kp</a></p>
         </details>
         <details>
           <summary>Source records and data use</summary>
@@ -176,6 +185,7 @@
             </li>
           </ul>
         </details>
+        <p>Only the selected storm and reading time appear in the reading link. Spectrum Explorer receives the example frequency you choose.</p>
         <p id="edition">Loading source date…</p>
       </section>
     </main>

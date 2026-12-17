@@ -1,4 +1,7 @@
 import {
+  logDays,
+  logReading,
+  readingUrl,
   readingStamp,
   readingIndex,
   widestDifference,
@@ -14,7 +17,7 @@ import {
 const byId = (id) => document.getElementById(id);
 const chart = byId("chart"),
   slider = byId("cursor");
-const colors = { VIC: "#b4edb3", STJ: "#ffafbb" };
+const colors = { VIC: "var(--mint)", STJ: "var(--pink)" };
 const cases = new Map([
   ["2024-05-10", "./data/storm.json"],
   ["2024-10-10", "./data/october.json"],
@@ -25,8 +28,7 @@ const night = cases.has(requested) ? requested : "2024-05-10";
 const dataPath = cases.get(night);
 function caseUrl(value) {
   const url = new URL(location.href);
-  url.searchParams.set("night", value);
-  url.searchParams.delete("utc");
+  url.search = new URLSearchParams({ night: value });
   url.hash = "";
   return url.href;
 }
@@ -34,12 +36,98 @@ byId("night").value = night;
 byId("case-link").href = caseUrl(night);
 byId("data-download").href = dataPath;
 byId("night").onchange = () => location.assign(caseUrl(byId("night").value));
+// Back/forward navigation may restore a range input without dispatching an input event.
 window.addEventListener("pageshow", () => {
   byId("night").value = night;
+  if (plot) read(selected);
 });
 let edition,
   selected,
-  plot;
+  plot,
+  widest,
+  peakIndex,
+  shockIndex,
+  replayTimer = null,
+  paused = false,
+  updateLogbook;
+const replay = byId("replay");
+
+function stopReplay(canResume = false) {
+  clearInterval(replayTimer);
+  replayTimer = null;
+  paused = canResume && selected < edition.bin_count - 1;
+  updateLogbook(readingStamp(edition,selected));
+  replay.classList.remove("playing");
+  replay.textContent = paused ? "Resume" : "Replay storm";
+  byId("kp-detail").setAttribute("aria-live", "polite");
+}
+
+function toggleReplay() {
+  if (replayTimer !== null) {
+    stopReplay(true);
+    return;
+  }
+  byId("kp-detail").setAttribute("aria-live", "off");
+  const restart = !paused;
+  replay.classList.add("playing");
+  replay.textContent = "Pause";
+  replayTimer = setInterval(() => {
+    read(selected + 1);
+    if (selected === edition.bin_count - 1) stopReplay();
+  }, 100);
+  if (restart) read(0);
+}
+
+function seek(index) {
+  stopReplay();
+  read(index);
+}
+
+function openAt(index) {
+  seek(index);
+  byId("signals").scrollIntoView({block:"start"});
+  slider.focus({preventScroll:true});
+}
+
+function setupLogbook() {
+  const days = logDays(cases.keys(), edition);
+  const date = byId("log-date"), clock = byId("log-time"), status = byId("log-status");
+  const display = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "UTC", day: "numeric", month: "short", year: "numeric",
+  });
+  for (const key of days.keys())
+    date.add(new Option(display.format(Date.parse(key + "T00:00Z")), key));
+
+  function range() {
+    const {first, last} = days.get(date.value);
+    status.textContent = "Available from " + first + " to " + last + " UTC on this date.";
+  }
+  let edited = false;
+  date.onchange = clock.oninput = () => { edited = true; range(); };
+  updateLogbook = (stamp) => {
+    if (edited || replayTimer !== null || byId("logbook").contains(document.activeElement)) return;
+    date.value = stamp.slice(0,10);
+    clock.value = stamp.slice(11,16);
+    range();
+  };
+  byId("lookup").disabled = false;
+  byId("logbook").onsubmit = (event) => {
+    event.preventDefault();
+    const result = logReading(days, date.value, clock.value, edition.step_minutes);
+    if (!result) {
+      range();
+      status.textContent = "Outside this recording. " + status.textContent;
+      clock.focus();
+      return;
+    }
+    if (result.night !== night) {
+      location.assign(readingUrl(location.href, result.night, result.stamp));
+      return;
+    }
+    status.textContent = "The five-minute average for this time starts at " + timeText(result.stamp) + " UTC.";
+    openAt(readingIndex(edition,result.stamp));
+  };
+}
 
 function svg(tag, attributes, content) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -66,7 +154,7 @@ function draw() {
   const width = chart.clientWidth,
     height = chart.clientHeight;
   const left = 40,
-    top = 12,
+    top = 28,
     right = width - 6,
     bottom = height - 25;
   const all = edition.stations.flatMap((station) =>
@@ -143,6 +231,14 @@ function draw() {
       ),
     );
   }
+  const shock = edition.storm.ips[0];
+  const shockX = x((Date.parse(shock.time) - Date.parse(edition.start)) / (edition.step_minutes * 60000));
+  chart.append(
+    svg("text",{ x:left-5,y:12,class:"chart-label","text-anchor":"end" },"nT"),
+    svg("line",{ x1:shockX, x2:shockX, y1:18, y2:bottom, class:"shock" }),
+    svg("text",{ x:shockX - 8, y:12, class:"chart-label shock-label" },
+      "Shock · " + timeText(shock.time).slice(7) + " UTC"),
+  );
   edition.stations.forEach((station) =>
     chart.append(
       svg("path", {
@@ -160,10 +256,8 @@ function draw() {
 function read(index) {
   selected = Math.max(0, Math.min(edition.bin_count - 1, index));
   slider.value = selected;
-  const permalink = new URL(caseUrl(night));
-  permalink.searchParams.set("utc", readingStamp(edition, selected));
-  permalink.hash = "signals";
-  byId("reading-link").href = permalink.href;
+  updateLogbook(readingStamp(edition, selected));
+  byId("reading-link").href = readingUrl(location.href, night, readingStamp(edition, selected));
   byId("reading-link").hidden = false;
   const time = timeAt(edition, selected),
     bin = kpAt(edition.storm.kp, time);
@@ -176,8 +270,18 @@ function read(index) {
   )
     ? String(selected)
     : "";
+  const clocks = stationClocks(time);
+  for (const [index, code] of ["vic","stj"].entries()) {
+    byId(code+"-clock").textContent = clocks[index].date+" · "+clocks[index].clock+" local";
+  }
+  byId("kp-clock").textContent = bin
+    ? bin.start.slice(11,16) + "–" + bin.end.slice(11,16) + " UTC"
+    : "No interval listed";
+  for (const [key,target] of [["contrast",widest?.index],["shock",shockIndex],["peak",peakIndex]]) {
+    byId(key).setAttribute("aria-pressed", String(selected === target));
+  }
   byId("local-times").textContent =
-    stationClocks(time)
+    clocks
       .map((station) => station.name + " " + station.date + " " + station.clock)
       .join(" · ") + " local time.";
   byId("kp-value").textContent = bin ? String(bin.value) : "—";
@@ -185,22 +289,22 @@ function read(index) {
   byId("next").disabled = selected === edition.bin_count - 1;
   const { x, y, top, bottom, cursor } = plot;
   const xx = x(selected);
+  const shock = edition.storm.ips[0];
   cursor.replaceChildren(
     svg("line", { x1: xx, x2: xx, y1: top, y2: bottom, class: "cursor-line" }),
+    svg("path", { d:"M"+(xx-5)+" "+(top-6)+"h10l-5 6z", fill:"#fff" }),
   );
   for (const station of edition.stations) {
     const value = station.delta_nT[selected];
     byId(station.code.toLowerCase() + "-value").textContent = fieldText(value);
-    if (value !== null)
-      cursor.append(
-        svg("circle", {
-          cx: xx,
-          cy: y(value),
-          r: 4.2,
-          fill: colors[station.code],
-          class: "point",
-        }),
-      );
+    if (value !== null) {
+      const point = station.code === "VIC"
+        ? svg("circle", { cx:xx, cy:y(value), r:5 })
+        : svg("rect", { x:xx - 4, y:y(value) - 4, width:8, height:8 });
+      point.setAttribute("fill",colors[station.code]);
+      point.setAttribute("class","point");
+      cursor.append(point);
+    }
   }
   const binText = bin
     ? timeText(bin.start) +
@@ -210,21 +314,26 @@ function read(index) {
       bin.value
     : "This time falls outside the Kp intervals listed in the storm record.";
   byId("kp-detail").textContent = binText;
-  byId("selection-note").textContent =
-    "Five-minute station mean beginning " +
-    label +
-    ". " +
-    (bin
-      ? "Kp covers the surrounding three-hour interval."
-      : "No Kp value listed for this time.");
   const values = edition.stations.map(station => station.delta_nT[selected]);
+  const note = byId("selection-note");
   if (values.every(Number.isFinite)) {
     const relation = values.every(value => value > 0) ? "Both stations were above their own reference levels."
       : values.every(value => value < 0) ? "Both stations were below their own reference levels."
       : values[0] * values[1] < 0 ? "One station was above its own reference level and the other was below."
       : "At least one field was at its reference level.";
-    byId("selection-note").textContent += " " + relation;
+    const difference = Math.abs(values[0] - values[1]);
+    const size = difference < 1 ? +difference.toFixed(2) : Math.round(difference);
+    const title = selected === widest?.index ? "Biggest difference" : "Difference";
+    note.replaceChildren(make("strong", title + " · " + size.toLocaleString("en-CA") + " nT"), " · " + relation);
+  } else {
+    note.textContent = "At least one minute is missing. A comparison is unavailable for this time.";
   }
+  if (selected === shockIndex) {
+    note.append(" NASA recorded the interplanetary shock at " + timeText(shock.time) + " UTC, inside these five minutes.");
+  } else if (selected === peakIndex) {
+    note.append(" This is the first three-hour interval at the storm’s highest recorded Kp.");
+  }
+  if (!bin) note.append(" No Kp value is listed for this time.");
   const bars = byId("bars");
   for (const button of bars.children) {
     const active = button.dataset.start === bin?.start;
@@ -242,7 +351,16 @@ function read(index) {
 function populate() {
   const { storm } = edition;
   const [west, east] = edition.stations;
-  const widest = widestDifference(west.delta_nT, east.delta_nT);
+  widest = widestDifference(west.delta_nT, east.delta_nT);
+  const requestedTime = currentUrl.searchParams.get("utc");
+  const linked = readingIndex(edition,requestedTime);
+  selected = linked ?? widest?.index ?? 0;
+  if ((requested !== null && !cases.has(requested)) || (requestedTime !== null && linked === null)) {
+    const notice = byId("request-note");
+    notice.hidden = false;
+    notice.textContent = "That link does not match a saved reading. Showing " + timeText(timeAt(edition,selected)) + " UTC.";
+  }
+  setupLogbook();
   byId("contrast").disabled = !widest;
   if (widest) {
     const {index, difference} = widest;
@@ -252,7 +370,7 @@ function populate() {
       timeText(timeAt(edition, index)) + " UTC. " + west.name + " read " +
       fieldText(west.delta_nT[index]) + " and " + east.name + " read " +
       fieldText(east.delta_nT[index]) + " relative to their own reference hours.";
-    byId("contrast").onclick = () => read(index);
+    byId("contrast").onclick = () => seek(index);
   }
   const civilDay = new Intl.DateTimeFormat("en-GB", {
     timeZone: "UTC",
@@ -267,6 +385,7 @@ function populate() {
   );
   byId("event-intro").textContent =
     `NASA’s DONKI catalogue associates ${storm.cme.length === 1 ? "one coronal mass ejection" : storm.cme.length + " coronal mass ejections"} with the ${civilDay.format(startDate)} storm. The log follows the linked events in UTC.`;
+  byId("event-intro").textContent += " The storm start marks a three-hour Kp boundary. NASA reports the shock near Earth separately.";
   const guide = byId("storm-guide");
   guide.href = edition.source_guide || storm.link;
   guide.textContent =
@@ -283,13 +402,17 @@ function populate() {
     );
   }
   byId("evening").onchange = () => {
-    if (byId("evening").value !== "") read(Number(byId("evening").value));
+    if (byId("evening").value !== "") seek(Number(byId("evening").value));
   };
   for (const interval of storm.kp) {
     const button = make("button", interval.value);
     button.type = "button";
     button.dataset.start = interval.start;
-    button.style.height = 12 + interval.value * 11 + "px";
+    const start = timeText(interval.start);
+    const caption = make("small",start.slice(7, 12));
+    caption.append(make("span",start.slice(0, 6)));
+    button.append(caption);
+    button.style.height = interval.value * 15 + "px";
     button.title =
       timeText(interval.start) +
       " to " +
@@ -298,7 +421,7 @@ function populate() {
       interval.value;
     button.setAttribute("aria-label", button.title);
     button.addEventListener("click", () =>
-      read(indexAt(edition, interval.start)),
+      seek(indexAt(edition, interval.start)),
     );
     byId("bars").append(button);
   }
@@ -311,7 +434,7 @@ function populate() {
     })),
     ...storm.ips.map((row) => ({
       ...row,
-      name: "Interplanetary shock at Earth",
+      name: "Interplanetary shock near Earth",
     })),
   ];
   for (const event of events.sort((a, b) => a.time.localeCompare(b.time))) {
@@ -325,6 +448,13 @@ function populate() {
       "aria-label",
       event.name + " at " + timeText(event.time) + ", NASA record",
     );
+    if (Date.parse(event.time) >= Date.parse(edition.start) && Date.parse(event.time) < Date.parse(edition.end)) {
+      const jump = make("button", "Show on chart ↑", "event-jump");
+      jump.type = "button";
+      jump.setAttribute("aria-label","Show " + event.name + " on chart");
+      jump.onclick = () => openAt(indexAt(edition,event.time));
+      description.append(jump);
+    }
     row.append(timing, description, anchor);
     byId("event-list").append(row);
   }
@@ -359,22 +489,33 @@ function populate() {
     " five-minute station means · Monthly archive check.";
   slider.max = edition.bin_count - 1;
   slider.disabled = false;
-  slider.addEventListener("input", () => read(Number(slider.value)));
-  byId("back").onclick = () => read(selected - 1);
-  byId("next").onclick = () => read(selected + 1);
-  byId("shock").onclick = () => read(indexAt(edition, storm.ips[0].time));
+  slider.addEventListener("input", () => seek(Number(slider.value)));
+  byId("back").onclick = () => seek(selected - 1);
+  byId("next").onclick = () => seek(selected + 1);
+  shockIndex = indexAt(edition, storm.ips[0].time);
+  byId("shock").disabled = false;
+  byId("shock").onclick = () => seek(shockIndex);
   const peak = Math.max(...storm.kp.map((bin) => bin.value));
+  peakIndex = indexAt(edition,storm.kp.find((bin) => bin.value === peak).start);
   byId("peak").textContent = "First Kp " + peak + " interval";
-  byId("peak").onclick = () =>
-    read(indexAt(edition, storm.kp.find((bin) => bin.value === peak).start));
-  chart.addEventListener("pointerdown", (event) => {
+  byId("peak").disabled = false;
+  byId("peak").onclick = () => seek(peakIndex);
+  replay.disabled = false;
+  replay.onclick = toggleReplay;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && replayTimer !== null) stopReplay(true);
+  });
+  function pick(event) {
     const rect = chart.getBoundingClientRect();
-    read(
-      Math.round(
-        ((event.clientX - rect.left - plot.left) / (plot.right - plot.left)) *
-          (edition.bin_count - 1),
-      ),
-    );
+    seek(Math.round(((event.clientX - rect.left - plot.left) / (plot.right - plot.left)) * (edition.bin_count - 1)));
+  }
+  chart.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    chart.setPointerCapture(event.pointerId);
+    pick(event);
+  });
+  chart.addEventListener("pointermove", (event) => {
+    if (event.isPrimary && chart.hasPointerCapture(event.pointerId)) pick(event);
   });
   draw();
   new ResizeObserver(draw).observe(chart);
@@ -384,10 +525,12 @@ try {
   const response = await fetch(dataPath);
   if (!response.ok) throw Error("Snapshot unavailable");
   edition = await response.json();
-  selected = readingIndex(edition, currentUrl.searchParams.get("utc")) ?? 144;
   populate();
 } catch {
+  for (const element of document.querySelectorAll("#signals button, #signals input, #evening, #logbook :is(button,input,select)"))
+    element.disabled = true;
   byId("selected").textContent = "Data unavailable";
+  byId("edition").textContent = "No source snapshot loaded.";
   byId("selection-note").textContent =
     "The storm snapshot could not load. Reload the page or use the NASA and INTERMAGNET links below.";
 }
