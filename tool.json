@@ -10,7 +10,12 @@
     "NASA",
     "Kp",
     "Victoria",
-    "St. John's"
+    "St. John's",
+    "amateur radio",
+    "geomagnetic storms",
+    "QSO logbook",
+    "UTC",
+    "INTERMAGNET"
   ],
   "icon": "activity",
   "url": "/auroratrace/",

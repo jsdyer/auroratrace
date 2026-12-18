@@ -5,10 +5,28 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-from refresh import CASES, MINUTES, ROOT, trace, utc
+from refresh import CASES, MINUTES, ROOT, kp_intervals, trace, utc
 
 
 class SourceTests(unittest.TestCase):
+    def test_donki_utc_end_stamps_cannot_skip_an_interval(self):
+        first = '2024-10-10T15:00Z'
+        rows = [dict(source='NOAA', kpIndex=7.67, observedTime='2024-10-10T18:00Z'),
+                dict(source='NOAA', kpIndex=8.33, observedTime='2024-10-10T21:00Z')]
+        result = kp_intervals(reversed(rows), first)
+        self.assertEqual(result[0], {'start': first, 'end': '2024-10-10T18:00Z', 'value': 7.67})
+        for bad in [[], rows[1:], [rows[0], rows[0]], [dict(rows[0], kpIndex=True)],
+                    [dict(rows[0], observedTime='2024-10-10T18:01Z')],
+                    [dict(rows[0], observedTime='2024-10-10T14:00-04:00')]]:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                kp_intervals(bad, first)
+
+    def test_malformed_field_vectors_fail_before_averaging(self):
+        stamp = '2024-10-10T12:00Z'
+        for vector in [[True, 0, 0], [float('nan'), 0, 0], ['0', 0, 0], [123], None]:
+            with self.subTest(vector=vector), self.assertRaisesRegex(ValueError, 'magnetic'):
+                trace([[stamp, vector, 0]], 99999, datetime.fromisoformat(stamp))
+
     def test_each_night_matches_its_source_and_the_archive_total(self):
         directory = ROOT / 'web/data'
         archive = json.loads((directory / 'archive.json').read_text())
@@ -60,12 +78,14 @@ class SourceTests(unittest.TestCase):
                 for station in data['stations']:
                     self.assertEqual(station['valid_bins'], sum(v is not None for v in station['delta_nT']))
                 storm = data['storm']
+                self.assertEqual(len(storm['kp']), {'storm.json': 13, 'october.json': 8}[filename])
                 self.assertEqual(storm['time'], storm['kp'][0]['start'])
-                prior = start
+                prior = datetime.fromisoformat(storm['time'])
                 for row in storm['kp']:
                     first, stop = (datetime.fromisoformat(row[key]) for key in ('start', 'end'))
                     self.assertTrue(row['start'].endswith('Z') and row['end'].endswith('Z'))
-                    self.assertTrue(prior <= first < stop <= end)
+                    self.assertEqual(prior, first)
+                    self.assertTrue(start <= first < stop <= end)
                     self.assertEqual(stop - first, timedelta(hours=3))
                     self.assertEqual((first.hour % 3, first.minute), (0, 0))
                     self.assertTrue(0 <= row['value'] <= 9)

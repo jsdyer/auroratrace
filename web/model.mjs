@@ -138,18 +138,40 @@ export function logDays(nights, edition) {
   return days;
 }
 
-export function logReading(days, day, clock, step) {
+export function logClock(value) {
+  const match = /^([01]\d|2[0-3]):?([0-5]\d)$/.exec(value.trim());
+  return match ? match[1] + ":" + match[2] : null;
+}
+
+export function logReading(days, day, value, step) {
   const bounds = days.get(day);
-  if (!bounds || !/^([01]\d|2[0-3]):[0-5]\d$/.test(clock)
-      || clock < bounds.first || clock > bounds.last) return null;
+  const clock = logClock(value);
+  if (!bounds || !clock || clock < bounds.first || clock > bounds.last) return null;
   const instant = Date.parse(day + "T" + clock + "Z");
   const start = instant - instant % (step * 60_000);
   return { night: bounds.night, stamp: new Date(start).toISOString().slice(0, 16) + "Z" };
 }
 
-export function readingUrl(base, night, stamp) {
+// The first and last reading starts in a close-up are one hour apart.
+// Near an archive edge slide the window inwards, keeping all 13 points.
+export function chartRange(data, index, hour) {
+  const last = data.bin_count - 1;
+  if (!hour) return { first: 0, last };
+  const span = Math.min(last, 60 / data.step_minutes);
+  const first = Math.max(0, Math.min(last - span, index - Math.floor(span / 2)));
+  return { first, last: first + span };
+}
+
+export function readingMinutes(data, index) {
+  const start = timeAt(data, index);
+  const lastMinute = start + (data.step_minutes - 1) * 60_000;
+  return timeText(start) + "–" + timeText(lastMinute).slice(7) + " UTC";
+}
+
+export function readingUrl(base, night, stamp, hour = false) {
   const url = new URL(base);
   url.search = new URLSearchParams({ night, utc: stamp });
+  if (hour) url.searchParams.set("view", "hour");
   url.hash = "signals";
   return url.href;
 }

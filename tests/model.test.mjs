@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  chartRange,
+  readingMinutes,
   readingIndex,
   readingStamp,
   eveningStops,
@@ -83,6 +85,7 @@ test("log minutes map only to their UTC storm and containing five-minute mean", 
     for (let minute = 0; minute < 42 * 60; minute++) {
       const instant = new Date(Date.parse(data.start) + minute * 60_000).toISOString();
       const result = logReading(days, instant.slice(0, 10), instant.slice(11, 16), data.step_minutes);
+      assert.deepEqual(logReading(days, instant.slice(0, 10), instant.slice(11,16).replace(":", ""), data.step_minutes), result);
       assert.equal(result.night, data.date);
       assert.equal(readingIndex(data,result.stamp), Math.floor(minute / 5));
     }
@@ -90,6 +93,30 @@ test("log minutes map only to their UTC storm and containing five-minute mean", 
   for (const [day, time] of [["2024-05-10", "11:59"],["2024-10-12","06:00"],
     ["2024-10-10","24:00"],["2024-10-11","00:60"],["2024-10-11",""],["2025-05-11","21:00"]])
     assert.equal(logReading(days, day, time, 5), null);
+});
+test("one-hour charts centre the reading and stay inside the archive at both ends", () => {
+  for (let i = 0; i < october.bin_count; i++) {
+    const { first, last } = chartRange(october, i, true);
+    assert.ok(first >= 0 && first <= i && i <= last && last < october.bin_count);
+    assert.equal(timeAt(october, last) - timeAt(october, first), 3_600_000);
+    if (first > 0 && last < october.bin_count - 1) assert.equal(i - first, 6);
+    assert.deepEqual(chartRange(october, i, false), { first: 0, last: 503 });
+  }
+});
+test("a 2329 log entry shares the five-minute start and the one-hour view", () => {
+  const days = logDays([edition.date, october.date], edition);
+  const { night, stamp } = logReading(days, october.date, " 2329 ", 5);
+  const i = readingIndex(october, stamp);
+  assert.equal(readingMinutes(october, i), "10 Oct 23:25–23:29 UTC");
+  assert.equal(readingMinutes(october, i + 6), "10 Oct 23:55–23:59 UTC");
+  assert.equal(readingMinutes(october, i + 7), "11 Oct 00:00–00:04 UTC");
+  assert.equal(readingUrl("https://example.org/?contact=2329",night,stamp,true),
+    "https://example.org/?night=2024-10-10&utc=2024-10-10T23%3A25Z&view=hour#signals");
+  assert.deepEqual(october.stations.map(s => s.delta_nT[i]), [552.44, -621.88]);
+  assert.deepEqual(october.stations.map(s => s.delta_nT[i-6]), [-110.26, -33.72]);
+  assert.equal(kpAt(october.storm.kp, timeAt(october, i)).value, 8.67);
+  for (const invalid of ["232", "23299", "23 29", "2:329", "2360", "2400", "23:29:10"])
+    assert.equal(logReading(days, october.date, invalid, 5), null);
 });
 test("reading links discard unrelated URL parameters and include only the rounded time", () => {
   const days = logDays([edition.date, october.date], edition);

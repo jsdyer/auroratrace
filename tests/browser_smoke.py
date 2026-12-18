@@ -26,7 +26,8 @@ def main():
         try:
             with sync_playwright() as p:
                 browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"))
-                page = browser.new_page(viewport={"width": 1280, "height": 1000})
+                page = browser.new_page(viewport={"width": 1280, "height": 1000},
+                                        timezone_id="America/St_Johns")
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
@@ -123,14 +124,62 @@ def main():
                 assert page.locator(".bands a").evaluate_all("(els)=>els.map(a=>a.href)") == [
                     "https://coolcode.ca/spectrum-explorer/?mhz="+v+"#lookup" for v in ["7.1","14.2","28.4"]]
                 assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+                page.fill("#log-time", "2400")
+                page.click("#lookup")
+                assert page.get_attribute("#log-time", "aria-invalid") == "true"
+                assert "24-hour UTC" in page.inner_text("#log-status")
+                page.fill("#log-time", "2329")
+                page.click("#lookup")
+                assert page.inner_text("#minutes") == "10 Oct 23:25–23:29 UTC"
+                assert page.get_attribute("#log-time", "aria-invalid") is None
+                page.click("#hour-view")
+                closeup = shared.replace("#signals", "&view=hour#signals")
+                assert page.get_attribute("#reading-link", "href") == closeup
+                page.goto(closeup)
+                page.wait_for_selector("#cursor:enabled")
+                assert page.get_attribute("#hour-view", "aria-pressed") == "true"
+                assert page.locator("#chart .shock").count() == 0
+                assert "22:55" in page.text_content("#chart") and "23:55" in page.text_content("#chart")
+                assert page.locator("#chart .VIC").get_attribute("d").count("L") == 12
+                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+                page.locator("#chart").click(position={"x": 40, "y": 100})
+                assert page.inner_text("#selected") == "10 Oct 22:55 UTC"
+                assert page.inner_text("#vic-value") == "−110 nT"
+                assert page.inner_text("#stj-value") == "−34 nT"
+                assert page.inner_text("#kp-value") == "8.67"
+                page.click("#log-example")
+                assert page.inner_text("#minutes") == "10 Oct 23:25–23:29 UTC"
+                page.click("#shock")
+                assert "14:46 UTC" in page.text_content("#chart")
+                page.locator("#cursor").press("Home")
+                assert page.inner_text("#minutes") == "10 Oct 12:00–12:04 UTC"
+                assert page.is_disabled("#back")
+                page.locator("#cursor").press("End")
+                assert page.inner_text("#minutes") == "12 Oct 05:55–05:59 UTC"
+                assert page.is_disabled("#next")
+                page.click("#replay")
+                assert page.get_attribute("#storm-view", "aria-pressed") == "true"
+                page.click("#replay")
+                page.locator("#night").select_option("2024-05-10")
+                page.wait_for_url("**/?night=2024-05-10")
+                page.click("#log-example")
+                page.wait_for_url(closeup)
+                page.wait_for_selector("#cursor:enabled")
+                assert page.inner_text("#minutes") == "10 Oct 23:25–23:29 UTC"
+                page.click("#storm-view")
+                assert page.get_attribute("#reading-link", "href") == shared
                 page.goto(shared.replace("25Z", "26Z"))
                 page.wait_for_selector("#request-note:visible")
                 assert page.inner_text("#selected") == "10 Oct 23:25 UTC"
+                page.click("#next")
+                assert page.is_hidden("#request-note")
                 page.route("**/october.json", lambda route:route.fulfill(status=503))
                 page.reload()
                 page.get_by_text("Data unavailable",exact=True).wait_for()
                 assert page.locator("#lookup").is_disabled()
                 assert page.locator("#replay").is_disabled()
+                assert page.locator("#log-example").is_disabled()
+                assert page.locator("#hour-view").is_disabled()
                 assert not errors, errors
                 browser.close()
             print("Browser checks passed: project subpath, matching UTC signals, interval boundaries, event links and mobile layout")

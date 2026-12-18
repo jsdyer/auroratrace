@@ -73,18 +73,28 @@ def events(storm_id):
         if sorted(row['id'] for row in rows) != ids or (not rows and kind in {'CME', 'IPS'}):
             raise ValueError(f'Incomplete {kind} records for {storm_id}')
         result[kind.lower()] = sorted(rows, key=lambda row: row['time'])
+    intervals = kp_intervals(storm['allKpIndex'], storm['startTime'])
+    return dict(result, id=storm_id, time=storm['startTime'], link=record_link(storm), kp=intervals)
+
+
+def kp_intervals(rows, storm_start):
+    """DONKI dates NOAA values at the end of each three-hour UTC interval."""
     intervals = []
-    for row in sorted(storm['allKpIndex'], key=lambda row: row['observedTime']):
-        if row['source'] != 'NOAA' or not 0 <= row['kpIndex'] <= 9:
+    expected = datetime.fromisoformat(storm_start)
+    for row in sorted(rows, key=lambda row: row['observedTime']):
+        value = row['kpIndex']
+        if row['source'] != 'NOAA' or type(value) not in (int, float) or not 0 <= value <= 9:
             raise ValueError('Unexpected Kp source or index')
         end = datetime.fromisoformat(row['observedTime'])
         start = end - timedelta(hours=3)
-        if intervals and utc(start) < intervals[-1]['end']:
-            raise ValueError('Overlapping Kp bins')
-        intervals.append({'start': utc(start), 'end': utc(end), 'value': row['kpIndex']})
+        if (start != expected or end.utcoffset() != timedelta(0) or end.hour % 3
+                or end.minute or end.second or end.microsecond):
+            raise ValueError('Missing or misaligned Kp interval')
+        intervals.append({'start': utc(start), 'end': utc(end), 'value': value})
+        expected = end
     if not intervals:
         raise ValueError('Missing Kp')
-    return dict(result, id=storm_id, time=storm['startTime'], link=record_link(storm), kp=intervals)
+    return intervals
 
 
 def trace(rows, fill, start):
@@ -96,9 +106,11 @@ def trace(rows, fill, start):
         if not offset.is_integer() or not 0 <= offset < MINUTES or offset in seen:
             raise ValueError('Unexpected or duplicate minute')
         seen.add(offset)
+        if not isinstance(vector, list) or len(vector) != 3:
+            raise ValueError('Invalid magnetic field vector')
         x = vector[0]
         if x is not None and x != fill:
-            if not math.isfinite(x):
+            if type(x) not in (int, float) or not math.isfinite(x):
                 raise ValueError('Invalid magnetic component')
             minutes[int(offset)] = x
     reference = [value for value in minutes[:60] if value is not None]
@@ -120,8 +132,12 @@ def station(code, name, province, start, stop):
     info_url = HAPI + 'info?' + urlencode({'id': dataset})
     data_url = HAPI + 'data?' + urlencode({'id': dataset, 'time.min': utc(start), 'time.max': utc(stop), 'format': 'json'})
     info = get(info_url)
-    vector = next(p for p in info['parameters'] if p['name'] == 'Field_Vector')
-    if (info['cadence'], info['timeStampLocation'], vector['vectorComponents'][0], vector['units'][0]) != ('PT1M', 'begin', 'x', 'nT'):
+    # trace() reads by position. Reject a changed schema before interpreting a scalar as X.
+    if [p['name'] for p in info['parameters']] != ['Time', 'Field_Vector', 'Field_Magnitude']:
+        raise ValueError('Station column order changed')
+    clock, vector, _ = info['parameters']
+    if (info['cadence'], info['timeStampLocation'], clock['units'], vector['vectorComponents'],
+            vector['units'][0]) != ('PT1M', 'begin', 'UTC', ['x', 'y', 'z'], 'nT'):
         raise ValueError('Station cadence, component or units changed')
     baseline, values, valid = trace(get(data_url)['data'], float(vector['fill']), start)
     return {'code': code, 'name': name, 'province': province, 'baseline_nT': baseline, 'delta_nT': values,

@@ -125,12 +125,45 @@ a:hover {
 .plot-desc {
   font-size: 0.91rem;
   color: #c9daef;
-  margin: .7rem 0 1rem;
+  margin: .6rem 0 .7rem;
+}
+.scale-row, .scale-buttons {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+}
+.scale-row {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: .65rem;
+}
+#minutes {
+  font: 600 clamp(1rem, 2.2vw, 1.3rem)/1.3 var(--mono);
+  letter-spacing: -.04em;
+}
+.scale-buttons button {
+  background: transparent;
+  border: 1px solid #6c84a6;
+  border-radius: 7px;
+  color: inherit;
+  font: 600 .88rem var(--body);
+  padding: .4rem .9rem;
+}
+.scale-buttons button:hover { background: #274c6e; }
+.scale-buttons button[aria-pressed=true] {
+  color: #102747;
+  background: #e1f0ff;
+  border-color: #e1f0ff;
+}
+.credit {
+  margin: .25rem 0 .8rem;
+  font-size: .78rem;
+  color: #c6d8e7;
 }
 .chart-shell {
   position: relative;
   width: 100%;
-  margin: 12px 0;
+  margin: 10px 0 0;
 }
 #chart {
   display: block;
@@ -150,7 +183,7 @@ a:hover {
 }
 .chart-label {
   fill: #c3d3e8;
-  font-size: 10px;
+  font-size: 11px;
 }
 .line {
   fill: none;
@@ -577,6 +610,8 @@ h1::before {
   .event-jump { display: block; margin: .5rem 0; }
 }
 @media (max-width: 600px) {
+  .scale-buttons button { font-size: .79rem; padding-inline: .45rem; }
+  .credit { font-size: .7rem; }
   .panel-head { gap: .4rem; }
   .panel-head .kicker { font-size: .66rem; }
   .panel-head h2 { font-size: 1.46rem; }
@@ -592,6 +627,10 @@ h1::before {
   .cursor-head span { font-size: .69rem; }
   .plot-desc { font-size: .84rem; margin: .55rem 0 .75rem; }
   footer .frame { flex-wrap: wrap; gap: .5rem 1rem; }
+}
+@media (max-width: 410px) {
+  .scale-buttons { width: 100%; }
+  .scale-buttons button { flex: 1; }
 }
 @media (max-width: 360px) {
   .readings span { font-size: .59rem; letter-spacing: normal; min-height: 3.1em; }

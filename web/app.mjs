@@ -1,4 +1,7 @@
 import {
+  chartRange,
+  readingMinutes,
+  logClock,
   logDays,
   logReading,
   readingUrl,
@@ -47,6 +50,7 @@ let edition,
   widest,
   peakIndex,
   shockIndex,
+  hour = currentUrl.searchParams.get("view") === "hour",
   replayTimer = null,
   paused = false,
   updateLogbook;
@@ -63,11 +67,16 @@ function stopReplay(canResume = false) {
 }
 
 function toggleReplay() {
+  byId("request-note").hidden = true;
   if (replayTimer !== null) {
     stopReplay(true);
     return;
   }
   byId("kp-detail").setAttribute("aria-live", "off");
+  if (hour) {
+    hour = false;
+    draw();
+  }
   const restart = !paused;
   replay.classList.add("playing");
   replay.textContent = "Pause";
@@ -80,11 +89,14 @@ function toggleReplay() {
 
 function seek(index) {
   stopReplay();
+  byId("request-note").hidden = true;
   read(index);
 }
 
 function openAt(index) {
   seek(index);
+  // Centre a new lookup even if it fell within the previous close-up.
+  if (hour && chartRange(edition, selected, true).first !== plot.first) draw();
   byId("signals").scrollIntoView({block:"start"});
   slider.focus({preventScroll:true});
 }
@@ -100,6 +112,7 @@ function setupLogbook() {
 
   function range() {
     const {first, last} = days.get(date.value);
+    clock.removeAttribute("aria-invalid");
     status.textContent = "Available from " + first + " to " + last + " UTC on this date.";
   }
   let edited = false;
@@ -111,21 +124,34 @@ function setupLogbook() {
     range();
   };
   byId("lookup").disabled = false;
+  byId("log-example").disabled = false;
+  byId("log-example").onclick = () => {
+    date.value = "2024-10-10";
+    clock.value = "23:29";
+    edited = true;
+    hour = true;
+    byId("logbook").requestSubmit();
+  };
   byId("logbook").onsubmit = (event) => {
     event.preventDefault();
     const result = logReading(days, date.value, clock.value, edition.step_minutes);
     if (!result) {
       range();
-      status.textContent = "Outside this recording. " + status.textContent;
+      status.textContent = logClock(clock.value)
+        ? "Outside this recording. " + status.textContent
+        : "Use a 24-hour UTC time, such as 2329 or 23:29.";
+      clock.setAttribute("aria-invalid", "true");
       clock.focus();
       return;
     }
     if (result.night !== night) {
-      location.assign(readingUrl(location.href, result.night, result.stamp));
+      location.assign(readingUrl(location.href, result.night, result.stamp, hour));
       return;
     }
-    status.textContent = "The five-minute average for this time starts at " + timeText(result.stamp) + " UTC.";
-    openAt(readingIndex(edition,result.stamp));
+    clock.removeAttribute("aria-invalid");
+    const index = readingIndex(edition, result.stamp);
+    status.textContent = "Contact time falls in " + readingMinutes(edition,index) + ".";
+    openAt(index);
   };
 }
 
@@ -151,6 +177,9 @@ function link(text, url) {
 }
 
 function draw() {
+  const { first, last } = chartRange(edition, selected, hour);
+  byId("storm-view").setAttribute("aria-pressed", String(!hour));
+  byId("hour-view").setAttribute("aria-pressed", String(hour));
   const width = chart.clientWidth,
     height = chart.clientHeight;
   const left = 40,
@@ -165,7 +194,7 @@ function draw() {
     high = step * Math.ceil(Math.max(...all) / step);
   const y = (value) => bottom - ((value - low) / (high - low)) * (bottom - top);
   const x = (index) =>
-    left + ((right - left) * index) / (edition.bin_count - 1);
+    left + ((right - left) * (index - first)) / (last - first);
   chart.setAttribute("viewBox", [0, 0, width, height].join(" "));
   chart.replaceChildren(
     svg(
@@ -197,22 +226,20 @@ function draw() {
       ),
     );
   }
-  const tickSpacing = Math.max(
-    1,
-    Math.round((width < 550 ? 720 : 360) / edition.step_minutes),
-  );
+  const tickSpacing = hour
+    ? (width < 550 ? 4 : 2)
+    : Math.round((width < 550 ? 720 : 360) / edition.step_minutes);
   const ticks = Array.from(
-    { length: Math.ceil(edition.bin_count / tickSpacing) },
-    (_, n) => n * tickSpacing,
+    { length: Math.floor((last - first) / tickSpacing) + 1 },
+    (_, n) => first + n * tickSpacing,
   );
-  if (width >= 550 && ticks.at(-1) < edition.bin_count - 1)
-    ticks.push(edition.bin_count - 1);
+  if (width >= 550 && ticks.at(-1) < last) ticks.push(last);
   for (const index of ticks) {
-    const end = index === edition.bin_count - 1;
+    const end = index === last;
     const xx = x(index),
       timestamp = timeText(timeAt(edition, index));
     const label =
-      timestamp.slice(7, 12) === "00:00"
+      !hour && timestamp.slice(7, 12) === "00:00"
         ? timestamp.slice(0, 6)
         : timestamp.slice(7, 12);
     chart.append(
@@ -224,7 +251,7 @@ function draw() {
         {
           x: xx,
           y: height - 6,
-          "text-anchor": end ? "end" : index === 0 ? "start" : "middle",
+          "text-anchor": end ? "end" : index === first ? "start" : "middle",
           class: "chart-label",
         },
         label,
@@ -233,36 +260,39 @@ function draw() {
   }
   const shock = edition.storm.ips[0];
   const shockX = x((Date.parse(shock.time) - Date.parse(edition.start)) / (edition.step_minutes * 60000));
-  chart.append(
-    svg("text",{ x:left-5,y:12,class:"chart-label","text-anchor":"end" },"nT"),
+  chart.append(svg("text",{ x:left-5,y:12,class:"chart-label","text-anchor":"end" },"nT"));
+  if (shockX >= left && shockX <= right) chart.append(
     svg("line",{ x1:shockX, x2:shockX, y1:18, y2:bottom, class:"shock" }),
-    svg("text",{ x:shockX - 8, y:12, class:"chart-label shock-label" },
+    svg("text",{ x:Math.max(left,Math.min(shockX-8,right-116)), y:12, class:"chart-label shock-label" },
       "Shock · " + timeText(shock.time).slice(7) + " UTC"),
   );
   edition.stations.forEach((station) =>
     chart.append(
       svg("path", {
         class: "line " + station.code,
-        d: linePath(station.delta_nT, x, y),
+        d: linePath(station.delta_nT.slice(first, last + 1), (i) => x(i + first), y),
       }),
     ),
   );
   const cursor = svg("g", {});
   chart.append(cursor);
-  plot = { x, y, left, right, top, bottom, cursor };
+  plot = { x, y, left, right, top, bottom, cursor, first, last, hour };
   read(selected);
 }
 
 function read(index) {
   selected = Math.max(0, Math.min(edition.bin_count - 1, index));
+  if (plot.hour !== hour || selected < plot.first || selected > plot.last) return draw();
   slider.value = selected;
   updateLogbook(readingStamp(edition, selected));
-  byId("reading-link").href = readingUrl(location.href, night, readingStamp(edition, selected));
+  byId("reading-link").href = readingUrl(location.href, night, readingStamp(edition, selected), hour);
   byId("reading-link").hidden = false;
   const time = timeAt(edition, selected),
     bin = kpAt(edition.storm.kp, time);
   const label = timeText(time) + " UTC";
-  slider.setAttribute("aria-valuetext", label);
+  const minutes = readingMinutes(edition, selected);
+  slider.setAttribute("aria-valuetext", minutes);
+  byId("minutes").textContent = minutes;
   byId("selected").textContent = label;
   const evening = byId("evening");
   evening.value = [...evening.options].some(
@@ -489,6 +519,14 @@ function populate() {
     " five-minute station means · Monthly archive check.";
   slider.max = edition.bin_count - 1;
   slider.disabled = false;
+  for (const [name, closeUp] of [["storm-view", false], ["hour-view", true]]) {
+    byId(name).disabled = false;
+    byId(name).onclick = () => {
+      stopReplay();
+      hour = closeUp;
+      draw();
+    };
+  }
   slider.addEventListener("input", () => seek(Number(slider.value)));
   byId("back").onclick = () => seek(selected - 1);
   byId("next").onclick = () => seek(selected + 1);
@@ -507,7 +545,8 @@ function populate() {
   });
   function pick(event) {
     const rect = chart.getBoundingClientRect();
-    seek(Math.round(((event.clientX - rect.left - plot.left) / (plot.right - plot.left)) * (edition.bin_count - 1)));
+    const fraction = (event.clientX - rect.left - plot.left) / (plot.right - plot.left);
+    seek(plot.first + Math.round(Math.max(0, Math.min(1, fraction)) * (plot.last - plot.first)));
   }
   chart.addEventListener("pointerdown", (event) => {
     if (!event.isPrimary || event.button !== 0) return;
@@ -527,7 +566,7 @@ try {
   edition = await response.json();
   populate();
 } catch {
-  for (const element of document.querySelectorAll("#signals button, #signals input, #evening, #logbook :is(button,input,select)"))
+  for (const element of document.querySelectorAll("#signals button, #signals input, #evening, #radio :is(button,input,select)"))
     element.disabled = true;
   byId("selected").textContent = "Data unavailable";
   byId("edition").textContent = "No source snapshot loaded.";
