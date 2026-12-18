@@ -649,3 +649,53 @@ h1::before {
 .bars small { font-size: .65rem; opacity: .95; line-height: 1.4; }
 .bars small span { display: block; }
 .bars button:focus-visible { outline-offset: 1px; }
+
+/* The two peak charts share horizontal and vertical scales. */
+#peaks { padding-block: 1.65rem .9rem; }
+#peaks .kicker { margin-top: 0; }
+.peak-presets, .peak-fields, .peak-summary, .peak-axis {
+  display:flex; flex-wrap:wrap; align-items:center; gap:.45rem .65rem;
+}
+#peaks button, #peaks input, #peaks select {
+  font:600 .9rem/1.4 var(--body); min-height:42px; max-width:100%;
+  padding:.5rem .72rem; border:1px solid #8198b3; background:white;
+  color:var(--ink); border-radius:7px;
+}
+#peaks button:hover { background:#c9ddf1; }
+#peaks button:active { background:#b0d3f7; }
+#peaks input { display:block; margin-top:.15rem; font:1rem var(--body); min-width:0; width:100%; }
+.peak-fields { margin-top:.8rem; align-items:end; }
+.peak-fields label { flex: 1 1 15rem; min-width:0; font-size:.85rem; font-weight:600; }
+.peak-fields a { font-size:.94rem; padding-block:.5rem; }
+#peak-range, #peak-error { margin:.55rem 0 .8rem; font-size:.91rem; color:var(--muted); }
+#peak-error { color:#a12930; font-weight:650; }
+#peak-result {
+  border-radius:13px; padding:1.25rem; color:white; background:var(--night);
+}
+.peak-summary { gap:.35rem 1.2rem; margin-bottom:1rem; }
+.peak-summary strong { font:650 clamp(1.22rem,3.6vw,1.67rem) var(--mono); letter-spacing:-.04em; }
+.peak-summary span { flex: 1 1 20rem; color:#d4e4f6; font-size:.93rem; }
+#peak-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.25rem; }
+.local-peak { min-width:0; background:#173350; border-radius:.55rem; padding:1rem; }
+.local-peak.VIC { --accent:var(--mint); }
+.local-peak.STJ { --accent:var(--pink); }
+.local-peak h3 { margin:0; font:1.65rem/1.2 var(--serif); color:var(--accent); }
+.local-peak small { display:block; color:#d4e4f6; margin-block:.15rem .6rem; }
+.local-peak svg { color:var(--accent); width:100%; height:82px; display:block; }
+.peak-axis { justify-content:space-between; font:.76rem var(--mono); color:#d4e4f6; }
+.local-peak strong { display:block; margin:.9rem 0 .18rem; font:650 1.2rem/1.1 var(--mono); color:var(--accent); }
+.local-peak > span { display:block; font:.94rem var(--mono); }
+#peaks .local-peak button { background:transparent; color:var(--accent); border-color:currentColor; margin:.75rem .35rem 0 0; }
+#peaks .local-peak button:hover { color:var(--night); background:var(--accent); }
+#peak-result .credit { margin:1rem 0 0; color:#d4e4f6; }
+@media(max-width:660px) {
+  #peak-cards { grid-template-columns:minmax(0,1fr); gap:.8rem; }
+  #peak-result { padding:.9rem; }
+  #peaks button { font-size:.86rem; }
+}
+@media(max-width:460px) {
+  .mast { gap:.3rem; padding-block:.45rem; }
+  .mast nav { width:100%; }
+  .peak-presets button { flex:auto; }
+  .peak-fields label { flex-basis:100%; }
+}

@@ -133,3 +133,46 @@ test("the highlighted coast-to-coast spread uses corresponding valid deltas", ()
   assert.deepEqual(widestDifference([null, 4, 2, 1],[1000,-5,null,10]),{index:1,difference:9});
   assert.equal(widestDifference([null,1],[1,null]),null);
 });
+
+import { aroundCursor, peakUrl, peakWindow } from "../web/model.mjs";
+test("extreme absolute changes use each station's own reference and retain their signs", () => {
+  const full = peakWindow(edition, edition.start, edition.end);
+  assert.equal(full.minutes,370);
+  assert.deepEqual(full.stations.map(s => [s.count,s.peaks]), [
+    [504,[{index:251,value:-1914}]], [504,[{index:177,value:-1170.8}]],
+  ]);
+  assert.equal(readingStamp(edition,full.stations[0].peaks[0].index),"2024-05-11T08:55Z");
+  assert.equal(readingStamp(edition,full.stations[1].peaks[0].index),"2024-05-11T02:45Z");
+  const short = peakWindow(edition,"2024-05-11T00:00Z","2024-05-11T06:00Z");
+  assert.deepEqual(short.stations.map(s => s.peaks[0].value),[901.06,-1170.8]);
+  assert.equal(short.minutes,85);
+  assert.equal(short.stations[0].count,72);
+  assert.equal(peakUrl("https://example.org/app/?other=1#signals",edition,short),
+    "https://example.org/app/?night=2024-05-10&from=2024-05-11T00%3A00Z&until=2024-05-11T06%3A00Z#peaks");
+  const october = JSON.parse(readFileSync(new URL("../web/data/october.json", import.meta.url)));
+  const fall = peakWindow(october,october.start,october.end);
+  assert.equal(fall.minutes,675);
+  assert.deepEqual(fall.stations.map(s=>s.peaks[0].index),[272,137]);
+});
+test("peak windows reject invalid, reversed, unaligned and out-of-record times", () => {
+  for(const bad of [null, "2024-05-10T12:04Z","2024-05-10T12:00Z","2024-05-12T06:05Z"])
+    assert.equal(peakWindow(edition,edition.start,bad),null);
+  assert.equal(peakWindow(edition,edition.end,edition.start),null);
+  assert.equal(peakWindow(edition,null,edition.end),null);
+  assert.deepEqual(aroundCursor(edition,0,1),[0,12]);
+  assert.deepEqual(aroundCursor(edition,503,6),[432,504]);
+  assert.deepEqual(aroundCursor(edition,200,1),[194,206]);
+});
+test("finite readings, exact ties, a zero peak and a missing station remain distinct", () => {
+  const data = {...edition,bin_count:5,stations:[
+    {delta_nT:[null,-6,6,0,9]}, {delta_nT:[0,0,null,null,9]}]};
+  const range = (a,b)=>peakWindow(data,readingStamp(data,a),readingStamp(data,b));
+  assert.equal(range(0,1).minutes,null);
+  assert.equal(range(2,4).minutes,null);
+  const w=range(0,4);
+  assert.equal(w.minutes,5);
+  assert.equal(w.stations[0].count,3);
+  assert.deepEqual(w.stations[0].peaks,[{index:1,value:-6},{index:2,value:6}]);
+  assert.deepEqual(w.stations[1].peaks,[{index:0,value:0},{index:1,value:0}]);
+  assert.equal(range(4,5).minutes,0);
+});

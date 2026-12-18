@@ -16,6 +16,48 @@ class QuietHandler(SimpleHTTPRequestHandler):
         pass
 
 
+def compare_peaks(page,base):
+    for width in (1280,320):
+        page.set_viewport_size({"width":width,"height":950})
+        page.goto(base+"?night=2024-05-10#peaks")
+        page.wait_for_selector("#peak-result:visible")
+        assert page.inner_text("#peak-total")=="6 h 10 min apart"
+        assert "11 May 08:55 UTC" in page.inner_text(".local-peak.VIC")
+        assert "11 May 02:45 UTC" in page.inner_text(".local-peak.STJ")
+        assert "St. John’s peaked first" in page.inner_text("#peak-info")
+        assert page.locator("#peak-cards svg circle").count()==2
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.fill("#peak-from","2024-05-11T00:00")
+        page.fill("#peak-until","2024-05-11T06:00")
+        assert page.inner_text("#peak-total")=="1 h 25 min apart"
+        assert "Victoria peaked first" in page.inner_text("#peak-info")
+        assert "72 of 72 averages" in page.inner_text("#peak-cards")
+        url=page.get_attribute("#peak-link","href")
+        page.goto(url)
+        page.wait_for_selector("#peak-result:visible")
+        assert page.inner_text("#peak-total")=="1 h 25 min apart"
+        page.locator(".local-peak.VIC button").click()
+        assert page.inner_text("#selected")=="11 May 01:20 UTC"
+        page.locator("#peak-hour").click()
+        assert "12 of 12 averages" in page.inner_text("#peak-cards")
+        page.fill("#peak-until","2024-05-10T12:00")
+        assert page.is_hidden("#peak-result") and page.is_hidden("#peak-link")
+        assert "end after" in page.inner_text("#peak-error")
+        page.click("#peak-six")
+        assert "72 of 72 averages" in page.inner_text("#peak-cards")
+        page.click("#peak-all")
+        assert page.inner_text("#peak-total")=="6 h 10 min apart"
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.goto(base+"?night=2024-10-10&from=bad#peaks")
+        page.wait_for_selector("#peak-result:visible")
+        assert page.inner_text("#peak-total")=="11 h 15 min apart"
+        assert "invalid window" in page.inner_text("#peak-error")
+        page.goto(base+"?night=2024-10-10")
+        page.wait_for_selector("#peak-result:visible")
+        assert "invalid window" not in page.inner_text("#peak-error")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
 def main():
     screenshots = ROOT / "browser-checks"
     screenshots.mkdir(exist_ok=True)
@@ -173,6 +215,7 @@ def main():
                 assert page.inner_text("#selected") == "10 Oct 23:25 UTC"
                 page.click("#next")
                 assert page.is_hidden("#request-note")
+                compare_peaks(page, f"http://127.0.0.1:{server.server_port}/example-tool/")
                 page.route("**/october.json", lambda route:route.fulfill(status=503))
                 page.reload()
                 page.get_by_text("Data unavailable",exact=True).wait_for()

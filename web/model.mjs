@@ -175,3 +175,47 @@ export function readingUrl(base, night, stamp, hour = false) {
   url.hash = "signals";
   return url.href;
 }
+
+// Both endpoints must sit on the archive grid. End is exclusive, including at
+// the end of the recording, so adjacent windows never double count a bin.
+export function peakWindow(edition, from, until) {
+  const first = readingIndex(edition, from);
+  const end = until === readingStamp(edition, edition.bin_count)
+    ? edition.bin_count : readingIndex(edition, until);
+  if (first === null || end === null || first >= end) return null;
+  const stations = edition.stations.map(({code, name, delta_nT}) => {
+    let count = 0, max = -1, peaks = [];
+    for (let index = first; index < end; index++) {
+      const value = delta_nT[index];
+      if (!Number.isFinite(value)) continue;
+      count++;
+      const size = Math.abs(value);
+      if (size > max) {
+        max = size;
+        peaks = [];
+      }
+      if (size === max) peaks.push({ index, value });
+    }
+    return { code, name, count, peaks };
+  });
+  const [a, b] = stations.map(s => s.peaks[0]?.index);
+  const minutes = a == null || b == null ? null : Math.abs(a - b) * edition.step_minutes;
+  return { first, end, stations, minutes };
+}
+
+export function peakUrl(base, edition, window) {
+  const url = new URL(base);
+  url.search = new URLSearchParams({
+    night: edition.start.slice(0, 10),
+    from: readingStamp(edition, window.first),
+    until: readingStamp(edition, window.end),
+  });
+  url.hash = "peaks";
+  return url.href;
+}
+
+export function aroundCursor(edition, index, hours) {
+  const size = Math.min(edition.bin_count, Math.round(60 * hours / edition.step_minutes));
+  const first = Math.max(0, Math.min(index - Math.floor(size / 2), edition.bin_count - size));
+  return [first, first + size];
+}

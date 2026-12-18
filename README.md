@@ -4,6 +4,7 @@
 
 <!-- coolcode:guide -->
 Replay a storm or enter October 10, 2024 at 23:29 UTC in the radio logbook. The five-minute average starting at 23:25 puts Victoria 552 nT above its reference and St. John’s 622 nT below. The planetary Kp covers three hours. Neither reading establishes whether a radio path was open.
+Compare the two local peaks in May. St. John’s reached its largest absolute change 6 h 10 min before Victoria. Narrow the window to 00:00–06:00 UTC on May 11 to see the order reverse. The separation alone cannot tell you how fast a disturbance travelled.
 <!-- /coolcode:guide -->
 
 ## Pick a night
@@ -30,6 +31,14 @@ The [radio logbook](https://coolcode.ca/auroratrace/#radio) accepts a UTC minute
 Try the [one-hour view for 10 October at 2329 UTC](https://coolcode.ca/auroratrace/?night=2024-10-10&utc=2024-10-10T23%3A25Z&view=hour#signals). At 22:55 both stations were below their own references. By 23:25–23:29 Victoria was above and St. John’s was below, while both readings still belonged to the same three-hour planetary Kp interval. The close-up keeps the full chart’s vertical scale and spans 13 five-minute start times, from half an hour before to half an hour after the selected reading where possible. Tap or drag across the chart to inspect nearby readings. The slider and replay cover the full 42 hours. Sharing the close-up centres the chart on the selected reading.
 
 The three example links send only 7.1, 14.2 or 28.4 MHz to Spectrum Explorer’s Canadian allocation lookup. A frequency example gives no operating authorization. Geomagnetic conditions can affect ionospheric propagation, but a magnetometer does not measure radio reception. See [NOAA HF radio communications](https://www.spaceweather.gov/impacts/hf-radio-communications) and [solar flare radio blackouts](https://www.spaceweather.gov/phenomena/solar-flares-radio-blackouts). The separate [aurora outlook](https://coolcode.ca/nasa/#aurora) uses forecast data.
+
+## Local peaks
+
+[Compare both coasts](https://coolcode.ca/auroratrace/?night=2024-05-10#peaks) over the full recording, a window of one or six hours around the shared cursor, or any pair of five-minute boundaries. A window near the start or end slides inward to keep its duration. Native date and time controls represent UTC regardless of browser timezone. The end is exclusive. The link to a comparison includes just the archive date and two UTC boundaries in the query, which the hosting server can see when someone opens it. Editing them runs locally.
+
+Each station uses its original first-hour median throughout. We compare the magnitude of its unrounded saved changes, keep the sign, mark every equal maximum and use the earliest tied reading for the separation. Counts exclude that station’s gaps. Missing observations could conceal a larger departure. No separation is calculated when either station has no usable data. The aligned mini charts share the same field scale within the chosen range. Select **Show on chart** to inspect the exact five-minute bin alongside the other coast and planetary Kp.
+
+On May 11, St. John’s reached −1,170.8 nT at 02:45 UTC while Victoria reached −1,914 nT at 08:55. In the [first six hours of May 11 UTC](https://coolcode.ca/auroratrace/?night=2024-05-10&from=2024-05-11T00%3A00Z&until=2024-05-11T06%3A00Z#peaks), Victoria’s largest change was +901.06 nT at 01:20 UTC, 85 minutes before St. John’s. These differences in bin start times describe two local extremes. They do not measure travel time, cause, visibility or radio reception.
 
 ## Ground measurements
 

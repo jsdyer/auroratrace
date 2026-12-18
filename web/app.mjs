@@ -1,3 +1,4 @@
+import { setupPeaks } from "./peaks.mjs";
 import {
   chartRange,
   readingMinutes,
@@ -391,6 +392,7 @@ function populate() {
     notice.textContent = "That link does not match a saved reading. Showing " + timeText(timeAt(edition,selected)) + " UTC.";
   }
   setupLogbook();
+  setupPeaks(edition, () => selected, openAt);
   byId("contrast").disabled = !widest;
   if (widest) {
     const {index, difference} = widest;

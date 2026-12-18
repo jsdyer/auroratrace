@@ -16,7 +16,7 @@
       <div class="frame mast">
         <a href="https://coolcode.ca/">CoolCode</a>
         <nav aria-label="Sections">
-          <a href="#signals">Traces</a><a href="#radio">Radio</a><a href="#events">Events</a
+          <a href="#signals">Traces</a><a href="#peaks">Peaks</a><a href="#radio">Radio</a><a href="#events">Events</a
           ><a href="#sources">Sources</a>
         </nav>
       </div>
@@ -91,6 +91,31 @@
             <a id="reading-link" hidden>Link to this five-minute reading</a>
           </div>
         </div>
+      </section>
+      <section class="block" id="peaks" aria-labelledby="peak-heading">
+        <p class="kicker">Two local peaks · UTC</p>
+        <h2 id="peak-heading">How far apart were the peaks?</h2>
+        <p>Find the largest change in either direction at each station. Both use their own first-hour reference for the entire storm, even when you shorten the window.</p>
+        <div id="peak-controls" hidden>
+          <div class="peak-presets">
+            <button id="peak-all" type="button">Full 42 hours</button>
+            <button id="peak-six" type="button">6 hours around cursor</button>
+            <button id="peak-hour" type="button">1 hour around cursor</button>
+          </div>
+          <div class="peak-fields">
+            <label>Start (UTC)<input id="peak-from" type="datetime-local" required aria-describedby="peak-range peak-error"></label>
+            <label>End (UTC)<input id="peak-until" type="datetime-local" required aria-describedby="peak-range peak-error"></label>
+            <a id="peak-link" hidden>Link to this comparison</a>
+          </div>
+          <p id="peak-range"></p>
+          <p id="peak-error" role="status"></p>
+          <div id="peak-result">
+            <div class="peak-summary" role="status"><strong id="peak-total"></strong> <span id="peak-info"></span></div>
+            <div id="peak-cards"></div>
+            <p class="credit">Same time and field scales · Dashed line at each reference · <a href="https://intermagnet.org/data_conditions.html">Natural Resources Canada via INTERMAGNET</a> (<a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>)</p>
+          </div>
+        </div>
+        <p>The separation compares two local extremes. It cannot tell you how long a disturbance took to travel or whether a radio path was open.</p>
       </section>
       <section id="radio" class="radio" aria-labelledby="radio-heading">
         <div>
