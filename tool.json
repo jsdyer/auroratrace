@@ -1,7 +1,7 @@
 {
   "id": "auroratrace",
   "title": "Aurora Trace",
-  "description": "See when a 2024 magnetic storm affected Victoria and St. John’s most differently, and inspect the readings on each coast.",
+  "description": "Compare tonight’s sky at two Canadian viewpoints or replay 2024 magnetic storms in Victoria and St. John’s.",
   "category": "explorers",
   "tags": [
     "space weather",
@@ -15,7 +15,10 @@
     "geomagnetic storms",
     "QSO logbook",
     "UTC",
-    "INTERMAGNET"
+    "INTERMAGNET",
+    "aurora forecast",
+    "cloud cover",
+    "photography"
   ],
   "icon": "activity",
   "url": "/auroratrace/",
@@ -24,7 +27,7 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "NASA DONKI links solar eruptions to two 2024 storms, with Canadian ground measurements from INTERMAGNET.",
+    "detail": "NASA and INTERMAGNET storm archive with optional NOAA aurora and Open-Meteo cloud forecasts on request.",
     "cadence": "Monthly",
     "probes": [
       {

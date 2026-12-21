@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09172c">
+<title>Aurora camera window · Aurora Trace · CoolCode</title>
+<meta name="description" content="Compare an hour of darkness, cloud cover and moonlight at two Canadian viewpoints. Read NOAA’s single aurora forecast and replay it beside a ground index.">
+<link rel="canonical" href="https://coolcode.ca/auroratrace/camera/">
+<link rel="icon" type="image/svg+xml" href="../mark.svg">
+<link rel="stylesheet" href="night.css">
+<script type="module" src="window.mjs"></script>
+<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav><a href="../">← Aurora Trace</a><a href="/nightfinder/">Nightfinder</a></nav>
+    <div class="mast">
+      <div><div class="kicker">Field notes &nbsp; / &nbsp; Canada</div>
+        <h1>Aurora camera window</h1>
+        <p>Which spot gives you a clearer view? Compare an hour of sky at two places, then check where NOAA puts the aurora.</p>
+      </div>
+      <svg class="art" viewBox="0 0 420 182" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="a" x2="0.21" y2="1"><stop stop-color="#90ffdd" stop-opacity="0"/><stop offset=".78" stop-color="#6affca" stop-opacity=".35"/><stop offset="1" stop-color="#6bffe0"/></linearGradient>
+          <linearGradient id="b" x2="0.34" y2="1"><stop stop-color="#9262fe" stop-opacity="0"/><stop offset="1" stop-color="#ceadff" stop-opacity=".85"/></linearGradient>
+        </defs>
+        <path d="M30 135Q100 60 166 93T350 37L357 0H10Z" fill="url(#b)"/>
+        <path d="M29 145C112 68 158 171 230 95S345 103 412 48L385 0H0Z" fill="url(#a)"/>
+        <path d="M29 145C112 68 158 171 230 95S345 103 412 48" stroke="#85ffd8"/>
+        <path d="M0 141L45 138L120 105L162 134L208 107L259 126L318 97L391 128L420 121V182H0Z" fill="#193151"/>
+        <path d="M0 125L62 151L122 140L150 145L189 140L221 149L292 134L327 139L389 110L420 122V182H0Z" fill="#09172c"/>
+        <path d="M112 157H322M151 164H267M177 171H247" stroke="#60c9b7" opacity=".6"/>
+        <path d="M98 55h8m-4-4v8m186-30h12m-6-6v12M191 43h6m-3-3v6m-53 18v.5M63 99v.5M253 48v.5M337 60v.5M224 73v.5M146 18v.5M52 40v.5" stroke="#fff" stroke-linecap="round" stroke-width="1.8"/>
+      </svg>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="picker" aria-label="Compare locations">
+    <label>A · First viewpoint<select id="left"></select></label>
+    <label>B · Second viewpoint<select id="right"></select></label>
+    <button class="primary" id="refresh">Check the next hour</button>
+  </section>
+  <p class="small">Checking sends the two public coordinates to Open-Meteo and requests NOAA’s latest forecast. No GPS access. <button id="demo" class="link">Try the December example</button></p>
+  <noscript>Turn on JavaScript to calculate sky positions.</noscript>
+  <p id="feedback" role="status"></p>
+  <div id="report" hidden>
+    <div class="row">
+      <div><div id="mode" class="badge"></div><h2 id="range"></h2></div>
+      <div class="small" id="clock"></div>
+    </div>
+    <div id="slots" role="group" aria-label="Move both clocks by minutes from the beginning of the window"></div>
+    <p id="summary" aria-live="polite"></p>
+    <div id="pair"></div>
+    <p class="small">Cloud cover is the nearest hourly prediction within 30 minutes. Repeated values can come from one forecast. The Sun and Moon positions are calculated for each selected minute.</p>
+    <section class="forecast">
+      <div class="row"><div><div class="kicker">NOAA &nbsp; / &nbsp; OVATION</div>
+        <h2>Where is the oval?</h2></div><strong id="lead"></strong></div>
+      <p id="times"></p>
+      <div id="tracks"></div>
+      <p class="small">Each strip runs north from the nearest one-degree grid cell to eight degrees farther north, roughly 890 km between the first and last cells. Larger values mean a stronger model signal at that cell. No calculation here gives your personal chance of a sighting. A ridge, bright sky or cloud can hide the display.</p>
+    </section>
+    <section class="book">
+      <div><div class="kicker">Field notebook</div><h2>Come back after the night</h2>
+        <p>Keep your last seven checks in this browser for up to seven days. Replay it unchanged, then check the three-hour planetary reading for the forecast time. A magnetometer can’t tell you what was visible.</p></div>
+      <div>
+        <div class="buttons"><button id="save" class="primary">Save this hour</button><button id="kp">Check ground data</button></div>
+        <p class="small" id="ground" role="status"></p>
+      </div>
+    </section>
+  </div>
+  <section id="saved" hidden><h2>Saved on this device</h2><div id="list"></div></section>
+  <details>
+    <summary>How to read the sky and check the sources</summary>
+    <p>Look first for a low Sun and gaps in the cloud. The sky enters astronomical darkness when the Sun’s centre drops below −18°. A bright Moon above the horizon can wash out faint light. We use geometric positions at sea level with no correction for atmospheric refraction, terrain or city lights.</p>
+    <p>Estimate how much of the northern sky trees or buildings block from your camera spot. A larger obstruction hides more of the low sky. This field records your estimate. It does not change NOAA’s model.</p>
+    <p><a href="https://www.spaceweather.gov/products/aurora-30-minute-forecast">NOAA’s OVATION forecast</a> supplies one target time and an observation time. Lead is the difference between those two. The feed supplies no separate publication timestamp. We record when you checked, flag a passed target or observations over 100 minutes old as stale, and never extend the forecast across the hour.</p>
+    <p><a href="https://www.spaceweather.gov/products/planetary-k-index">NOAA’s estimated Kp</a> summarizes magnetic activity across ground stations worldwide on a scale from 0 to 9. The recent feed can lag or revise readings. Only a completed interval containing the target appears here. For local measurements try the <a href="../">Canadian storm archive</a>.</p>
+    <p>Cloud forecasts adapted from <a href="https://open-meteo.com/en/docs">Open-Meteo</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Sky positions use <a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a> by Don Cross. Compare full nights in <a href="/nightfinder/">Nightfinder</a>.</p>
+  </details>
+</main>
+<footer class="wrap"><a href="/">CoolCode.ca</a> &nbsp; / &nbsp; By Jeffrey Dyer</footer>
+</body>
+</html>

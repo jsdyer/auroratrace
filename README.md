@@ -5,7 +5,14 @@
 <!-- coolcode:guide -->
 Replay a storm or enter October 10, 2024 at 23:29 UTC in the radio logbook. The five-minute average starting at 23:25 puts Victoria 552 nT above its reference and St. John’s 622 nT below. The planetary Kp covers three hours. Neither reading establishes whether a radio path was open.
 Compare the two local peaks in May. St. John’s reached its largest absolute change 6 h 10 min before Victoria. Narrow the window to 00:00–06:00 UTC on May 11 to see the order reverse. The separation alone cannot tell you how fast a disturbance travelled.
+Taking a camera out tonight? Compare Halifax and Langley in the camera window, then save an hour. Check back tomorrow for the planetary ground reading at the forecast time. A high reading cannot tell you whether the sky was clear.
 <!-- /coolcode:guide -->
+
+## Camera window
+
+[Compare two viewpoints](https://coolcode.ca/auroratrace/camera/) over an hour. The opening example was recorded at 04:22 UTC on December 21, 2026. Live requests only run on a button press. The browser fetches NOAA SWPC [OVATION](https://services.swpc.noaa.gov/json/ovation_aurora_latest.json), [recent ground Kp](https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json) on a separate check and two Open-Meteo hourly cloud predictions (CC BY 4.0). The target and observation timestamps come directly from NOAA. The time the browser captured the forecast is separate. Missing data stays missing and the model is only plotted for its target instant.
+
+Location presets are in web/camera/model.mjs. Append a name, geographic coordinates and IANA time zone to sites, preserving earlier indices for stored views. The first release uses approximate Canadian viewpoints. Users can record their northern obstruction separately. The MIT-licensed Astronomy Engine v2.1.19 from Don Cross ships unchanged as vendor/astronomy.mjs with its licence. Sun and Moon heights use topocentric airless coordinates at sea level. Revisit with the same browser to replay the saved values and check the estimated Kp for the completed three-hour interval. Up to seven snapshots are stored locally, with entries older than seven days discarded on the next visit. No account or scheduled refresh is needed for this page. The camera window is copied with the main site by the ordinary build.
 
 ## Pick a night
 

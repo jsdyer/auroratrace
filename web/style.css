@@ -699,3 +699,7 @@ h1::before {
   .peak-presets button { flex:auto; }
   .peak-fields label { flex-basis:100%; }
 }
+
+.field {margin: 0 0 1.35rem}
+.field a {display: inline-block; border-radius: .45rem; padding: .7rem 1rem; background: #172743; color: #b5ffed; font-weight: 650; text-decoration: none}
+.field a:hover, .field a:focus-visible {text-decoration: underline; text-underline-offset: .2em}

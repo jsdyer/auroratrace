@@ -58,6 +58,57 @@ def compare_peaks(page,base):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
+def check_camera(page, base, screenshots):
+    for width in (1280,320):
+        page.set_viewport_size({"width":width, "height":910})
+        page.goto(base+"camera/")
+        page.wait_for_selector("#report:visible")
+        assert "Recorded example" in page.text_content("#mode")
+        assert page.locator("#tracks .bar").count()==18
+        assert "Heavy cloud" in page.inner_text("#summary")
+        assert "outside the selected hour" in page.inner_text("#times")
+        page.locator("#slots button").last.click()
+        assert "05:22 UTC" in page.inner_text("#clock")
+        page.locator(".site select").first.select_option("10")
+        assert "10°" in page.inner_text("#tips0")
+        page.screenshot(path=str(screenshots / f"camera-{width}.png"), full_page=True)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    from datetime import datetime, timezone, timedelta
+    captured=datetime.now(timezone.utc)
+    old=captured.replace(hour=0,minute=0,second=0,microsecond=0)-timedelta(days=1)
+    raw={"Observation Time":old.isoformat(),"Forecast Time":old.isoformat(),"coordinates":[[296,45,96],[237,49,67]]}
+    def reply(route, body):
+        route.fulfill(json=body,headers={"access-control-allow-origin":"*"})
+    page.route("https://services.swpc.noaa.gov/json/*",lambda r:reply(r,raw))
+    page.route("https://services.swpc.noaa.gov/products/*",lambda r:reply(r,[{"time_tag":old.strftime("%Y-%m-%dT00:00:00"),"Kp":4}]))
+    page.route("https://api.open-meteo.com/**",lambda r:reply(r,{"hourly":{"time":[int(captured.timestamp())],"cloud_cover":[100]}}))
+    page.click("#refresh")
+    page.wait_for_selector("#report:visible")
+    assert "Zero lead time" in page.inner_text("#lead") and "stale" in page.inner_text("#lead")
+    assert "100%" in page.inner_text("#values0") and "96" in page.inner_text("#tracks")
+    page.locator(".site select").first.select_option("5")
+    page.click("#save")
+    page.reload()
+    page.wait_for_selector("#report:visible")
+    page.locator("#list button").first.click()
+    assert "Saved forecast" in page.text_content("#mode")
+    assert "5°" in page.inner_text("#tips0")
+    page.click("#kp")
+    page.wait_for_selector("#ground:has-text('Estimated Kp 4')")
+    page.locator("#list button").last.click()
+    assert page.is_hidden("#saved")
+    page.select_option("#left","2")
+    assert page.is_hidden("#report")
+    page.route("https://services.swpc.noaa.gov/json/*",lambda r:r.abort())
+    page.route("https://api.open-meteo.com/**",lambda r:r.abort())
+    page.click("#refresh")
+    page.wait_for_selector("#report:visible")
+    assert "Unknown" in page.inner_text("#values0")
+    assert "unavailable" in page.inner_text("#lead")
+    assert page.is_disabled("#kp")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
 def main():
     screenshots = ROOT / "browser-checks"
     screenshots.mkdir(exist_ok=True)
@@ -223,6 +274,7 @@ def main():
                 assert page.locator("#replay").is_disabled()
                 assert page.locator("#log-example").is_disabled()
                 assert page.locator("#hour-view").is_disabled()
+                check_camera(page, f"http://127.0.0.1:{server.server_port}/example-tool/", screenshots)
                 assert not errors, errors
                 browser.close()
             print("Browser checks passed: project subpath, matching UTC signals, interval boundaries, event links and mobile layout")
